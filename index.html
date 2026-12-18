@@ -293,6 +293,28 @@ td.st.end{color:var(--warn)}
   .sarrow{display:none!important}
 }
 #tResPanel>*,#tResWrap,.res-scroll{min-width:0;max-width:100%}
+
+/* v2: saved classes, phone status, notes, hints, tap targets */
+.saved-panel{margin-top:16px}
+.saved-list{display:grid;gap:10px}
+.saved-btn{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;text-align:left;font:500 .95rem var(--f-body);color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:44px}
+.saved-btn:hover{border-color:var(--accent)}
+.saved-btn b{font-family:var(--f-display);font-size:1.1rem}
+.saved-btn .meta{color:var(--muted);font-size:.88rem}
+.backrow{margin-bottom:10px}
+.backbtn{min-height:40px;font-size:.95rem}
+.hint{font-size:.85rem;color:var(--muted)}
+.note{border-left:4px solid var(--ok);background:var(--ok-soft);border-radius:0 10px 10px 0;padding:8px 12px;font-size:.9rem}
+.st-short{display:none}
+.top .step{position:relative}
+.top .step::after{content:"";position:absolute;inset:-6px}
+@media (max-width:600px){
+  .st-long{display:none}.st-short{display:inline}
+  .top .steps{grid-template-columns:repeat(5,30px);gap:5px}
+  .top .step{width:30px;height:30px;font-size:.8rem}
+  .top .step::after{inset:-7px}
+}
+#tResPanel>*,#tResWrap,.res-scroll{min-width:0;max-width:100%}
 </style>
 </head>
 <body>
@@ -306,26 +328,31 @@ td.st.end{color:var(--warn)}
       <p class="muted">About 30 minutes, 10 parts (a Notes Hunt and a Practice part for each of five topics). Type your class and press <b>Start</b>, then share the student link. This tab becomes your live results window.</p>
     </div>
     <div class="panel">
-      <p class="save wait" id="tExpired" hidden>The last class's results were removed automatically after 14 days.</p>
+      <p class="save wait" id="tExpired" hidden></p>
       <form class="form" id="tForm" autocomplete="off">
         <div class="field"><label for="tCls">Class</label><input id="tCls" maxlength="20" placeholder="Year.Class (e.g. 9.1)"></div>
       </form>
       <p class="muted tnote">Results stay on this laptop until you press <b>Clear</b>, or for 14 days after you start the class.<br>Results pass through Firebase and are deleted as soon as they arrive.</p>
       <div class="nav"><span></span><button class="btn primary" id="tStartBtn" type="button" disabled>Start</button></div>
     </div>
+    <div class="panel saved-panel" id="tSavedPanel" hidden>
+      <div class="panel-head"><h2>Your saved classes</h2><p class="muted">Open a class to see its link and results again.</p></div>
+      <div class="saved-list" id="tSaved"></div>
+    </div>
   </section>
 
   <section id="tLive" hidden>
+    <div class="backrow"><button class="small-btn backbtn" id="tAll" type="button">← All classes</button></div>
     <div class="panel">
       <div class="panel-head"><h2 id="tShareH">Share this link</h2>
         <p class="muted">Display this link or paste it into Teams, Connect or OneNote. Keep this tab open during the lesson.</p></div>
       <div class="linkrow"><input id="tLink" class="linkbox" readonly aria-label="Student link"><button class="btn primary" id="tCopy" type="button">Copy</button></div>
       <p class="conn wait" id="tConn" role="status">Connecting…</p>
-      <div class="save bad" id="tTaken" hidden>This class's link belongs to another browser or laptop, so results can't come here. <button class="small-btn" id="tNewLink" type="button">Make a new link</button></div>
+      <div class="save bad" id="tTaken" hidden>This class's link belongs to another browser or laptop… make a new link. <button class="small-btn" id="tNewLink" type="button">Make a new link</button></div>
     </div>
     <div style="height:16px"></div>
     <div class="panel" id="tResPanel">
-      <div class="reshead"><h2>Live results · <span id="tClsName"></span></h2><span class="count" id="tCount" aria-live="polite">0 joined · 0 finished</span></div>
+      <div class="reshead"><h2>Live results · <span id="tClsName"></span></h2><span class="count" id="tCount" aria-live="polite">0 students · 0 finished</span></div>
       <p class="muted">Keep this tab open during the lesson. Click a column heading to sort by it; click again to reverse.</p>
       <div id="tResWrap">
         <div class="printhead" id="tPrintHead"></div>
@@ -343,7 +370,7 @@ td.st.end{color:var(--warn)}
 <!-- ================= STUDENT PAGE ================= -->
 <header class="top" id="top" hidden>
   <div class="bar">
-    <div class="info"><span class="who" id="who"></span><span class="sendst" id="sendSt" aria-live="polite"></span></div>
+    <div class="info"><span class="who" id="who"></span><span class="sendst" id="sendSt" aria-live="polite"><span class="st-long"></span><span class="st-short"></span></span></div>
     <nav class="steps" id="steps" aria-label="Parts"></nav>
     <div class="timer" id="timer" aria-live="off">0:00</div>
     <button class="endbtn" id="endBtn" type="button" hidden>End my task, and send my scores</button>
@@ -360,7 +387,7 @@ td.st.end{color:var(--warn)}
       <div class="panel-head"><h2>Your details</h2><p class="muted">Type your first name so your teacher gets your results.</p></div>
       <p class="page-msg" id="badLink" hidden>This link isn't complete, so your results can't reach your teacher. Ask your teacher for the student link again.</p>
       <form class="form" id="nameForm" autocomplete="off">
-        <div class="field"><label for="fn">First name</label><input id="fn" required maxlength="40"></div>
+        <div class="field"><label for="fn">First name</label><input id="fn" required maxlength="40" autocapitalize="words"><span class="hint">If someone in your class has the same first name, add your surname initial, e.g. Sam B.</span></div>
         <div class="field" id="clField"><label for="cl">Class</label><input id="cl" required maxlength="20" placeholder="Year.Class (e.g. 9.1)"></div>
         <div class="field" id="clShowBox" hidden><span class="class-show" id="clShow"></span></div>
       </form>
@@ -385,7 +412,7 @@ td.st.end{color:var(--warn)}
         <p class="muted" id="revSub">Here are your scores. Press Submit to send them to your teacher.</p></div>
       <div class="scores-wrap"><table class="scores" id="scoreTable"></table></div>
       <div class="save" id="saveStatus" role="status" hidden></div>
-      <div class="nav"><button class="btn" id="revBack">Back to Part 10</button><span style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn primary" id="submitBtn">Submit</button></span></div>
+      <div class="nav"><button class="btn" id="revBack">Back to Part 10</button><span style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" id="againBtn" type="button" hidden>Start again</button><button class="btn primary" id="submitBtn">Submit</button></span></div>
     </div>
   </section>
 
@@ -411,7 +438,243 @@ td.st.end{color:var(--warn)}
 /* ---------- Settings ---------- */
 const SUGGESTED_MINUTES = 30;
 
-/* ---------- Helpers ---------- */
+/* =====================================================================
+   Live version: connection settings and screens
+   ===================================================================== */
+const TASK_SLUG = "yr10-sem2-exam-notes-hunt-with-practice-questions";
+const TASK_NAME = "Year 10 Exam Notes Hunt and Practice";
+const PART_NAMES = ["Hunt: Trig", "Practice: Trig", "Hunt: Linear", "Practice: Linear", "Hunt: Algebra", "Practice: Algebra", "Hunt: Bivariate", "Practice: Bivariate", "Hunt: Probability", "Practice: Probability"];
+
+
+// Live connection, saved classes, retakes and resume for review tasks.
+// Paste into the task's inline <script> (it is not a separate file on GitHub). No Firebase SDK, no PeerJS.
+// The page must define, before this code:
+//   TASK_SLUG   the repository name, e.g. "surds-review"
+//   PART_NAMES  short part names, e.g. ["Simplify", "Expand"]
+// and these hooks (they draw the screen; this file never touches the page itself):
+//   onTable()              teacher: redraw the results table from TS
+//   onConn(state)          teacher: "wait" | "live" | "off" | "taken"
+//   onExpired(classes)     teacher: class names just removed after 14 days
+//   onSendStatus(sent)     student: true = the teacher's screen has everything for this attempt
+
+/* ---------- Shared ---------- */
+const FB = { key: "AIzaSyB6j84RQmvP6kDgtduqy1A6cVq-6mCDUVI", db: "https://dw-maths-live-default-rtdb.asia-southeast1.firebasedatabase.app", path: "y10ex" };
+const AUTH_URL = "https://identitytoolkit.googleapis.com/v1/", TOKEN_URL = "https://securetoken.googleapis.com/v1/";
+const params = new URLSearchParams(location.search);
+const ROOM = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+const LINK_CLASS = (params.get("class") || "").trim().slice(0, 20);
+const MODE = ROOM ? "student" : "teacher";
+const DAY_MS = 24 * 60 * 60 * 1000, KEEP_MS = 14 * DAY_MS;
+
+// All dw-maths.github.io tasks share one browser storage, so every key starts with TASK_SLUG + ":".
+const store = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  keys(prefix) { try { return Object.keys(localStorage).filter(k => k.startsWith(prefix)); } catch (e) { return []; } }
+};
+const ID_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no I, L, O, 0, 1
+function randCode(n) {
+  const r = new Uint32Array(n);
+  try { crypto.getRandomValues(r); } catch (e) { for (let i = 0; i < n; i++) r[i] = Math.floor(Math.random() * 1e9); }
+  return Array.from(r, x => ID_ABC[x % ID_ABC.length]).join("");
+}
+const nameKey = n => String(n || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+function fbUrl(p, tok) { return FB.db + "/" + FB.path + "/" + p + ".json" + (tok ? "?auth=" + encodeURIComponent(tok) : ""); }
+async function fbReq(method, p, body, tok) {
+  const o = { method, cache: "no-store" }; if (body !== undefined) o.body = JSON.stringify(body);
+  const r = await fetch(fbUrl(p, tok), o);
+  if (!r.ok) { const e = new Error("fb " + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+function fbMsg(d, max = 5900) { const p = JSON.stringify(d); return p.length < max ? { p, t: Date.now() } : null; }
+
+/* ---------- Teacher: classes saved in this browser ---------- */
+const CUR_KEY = TASK_SLUG + ":current-room", roomKey = r => TASK_SLUG + ":room:" + r;
+const T_AUTH = TASK_SLUG + ":fb-auth", T_DEL = TASK_SLUG + ":fb-delete";
+let TS = null; // the open class: { room, cls, created, rows: { nameKey: row } }
+let tRetry = 0, tTimer = null, tES = null, tTok = null, tTokExp = 0;
+const tSeen = {};
+
+function saveTS() { if (TS) { store.set(roomKey(TS.room), TS); store.set(CUR_KEY, TS.room); } }
+function savedClasses() { return store.keys(TASK_SLUG + ":room:").map(k => store.get(k)).filter(v => v && v.room && v.rows).sort((a, b) => b.created - a.created); }
+function studentLink() { return location.origin + location.pathname + "?room=" + TS.room + "&class=" + encodeURIComponent(TS.cls); }
+function startClass(cls) { TS = { room: randCode(6), cls: String(cls).trim().slice(0, 20), created: Date.now(), rows: {} }; saveTS(); tRetry = 0; tListen(); }
+function openClass(room) { const v = store.get(roomKey(room)); if (!v) return false; TS = v; saveTS(); tRetry = 0; tListen(); return true; }
+function closeClass() { tStop(); TS = null; store.del(CUR_KEY); } // "All classes": results stay saved
+function clearClass() { if (!TS) return; const r = TS.room; closeClass(); store.del(roomKey(r)); tFbDel(r); }
+function newLink() { if (!TS) return; const old = TS.room; TS.room = randCode(6); saveTS(); store.del(roomKey(old)); tFbDel(old); tRetry = 0; tListen(); } // keeps the results and the start date
+function purgeClasses() {
+  const gone = [];
+  store.keys(TASK_SLUG + ":room:").forEach(k => {
+    const v = store.get(k);
+    if (v && typeof v.created === "number" && Date.now() - v.created <= KEEP_MS) return;
+    store.del(k); tFbDel(k.split(":").pop()); if (v && v.cls) gone.push(v.cls);
+  });
+  if (TS && !store.get(roomKey(TS.room))) closeClass();
+  if (gone.length) onExpired(gone);
+}
+function teacherInit() { // call once when MODE === "teacher"; reopens the class that was open before a refresh
+  purgeClasses(); tFbDelRun();
+  setInterval(() => { purgeClasses(); tFbDelRun(); }, 60 * 1000);
+  const cur = store.get(CUR_KEY); if (cur) openClass(cur);
+}
+
+/* ---------- Teacher: one row per student (first name, any device), showing the latest attempt ---------- */
+function storeProgress(d) {
+  const name = String(d.name || "").trim().replace(/\s+/g, " ").slice(0, 40); if (!name) return;
+  const key = nameKey(name), now = Date.now(), att = String(d.id || "").slice(0, 40), seq = Number(d.seq) || 0;
+  const started = typeof d.startedAt === "number" ? Math.min(d.startedAt, now) : now;
+  const blank = () => ({ parts: PART_NAMES.map(() => null), overall: null, finished: false, endedEarly: false, submittedAt: null, seq: 0 });
+  let row = TS.rows[key];
+  if (!row) row = TS.rows[key] = Object.assign({ name, joined: now, attempts: 0, seen: [], attempt: null, attemptStart: 0 }, blank());
+  if (!row.seen.includes(att)) { row.seen.push(att); if (row.seen.length > 50) row.seen.shift(); row.attempts++; }
+  if (att !== row.attempt) {
+    if (row.attempt && started < row.attemptStart) { saveTS(); onTable(); return; } // an older attempt arriving late: counted, not shown
+    Object.assign(row, blank(), { attempt: att, attemptStart: started });
+  } else if (seq <= row.seq) return; // a resend, or an older update arriving late
+  const ok = v => typeof v === "number" && v >= 0 && v <= 1;
+  row.name = name; row.seq = seq;
+  row.parts = PART_NAMES.map((_, i) => (Array.isArray(d.parts) && ok(d.parts[i]) ? d.parts[i] : null));
+  row.overall = ok(d.overall) ? d.overall : null;
+  row.finished = !!d.finished; row.endedEarly = !!(d.finished && d.endedEarly);
+  row.submittedAt = d.finished ? (typeof d.submittedAt === "number" ? d.submittedAt : now) : null;
+  saveTS(); onTable();
+}
+
+/* ---------- Teacher: Firebase (anonymous sign-in, so only this browser can read and delete its classes) ---------- */
+async function tAuth() {
+  if (tTok && Date.now() < tTokExp - 300000) return tTok;
+  const a = store.get(T_AUTH);
+  if (a && a.rt) {
+    const r = await fetch(TOKEN_URL + "token?key=" + FB.key, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.rt) });
+    if (r.ok) { const j = await r.json(); tTok = j.id_token; tTokExp = Date.now() + (Number(j.expires_in) || 3600) * 1000; if (j.refresh_token && j.refresh_token !== a.rt) { a.rt = j.refresh_token; store.set(T_AUTH, a); } return tTok; }
+    if (r.status >= 500) throw new Error("auth " + r.status);
+  }
+  const r = await fetch(AUTH_URL + "accounts:signUp?key=" + FB.key, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returnSecureToken: true }) });
+  if (!r.ok) throw new Error("auth " + r.status);
+  const j = await r.json(); store.set(T_AUTH, { rt: j.refreshToken, uid: j.localId });
+  tTok = j.idToken; tTokExp = Date.now() + (Number(j.expiresIn) || 3600) * 1000; return tTok;
+}
+function tStop() { clearTimeout(tTimer); if (tES) { try { tES.close(); } catch (e) {} tES = null; } }
+function tHandle(room, key, msg) {
+  if (!msg || !TS || TS.room !== room || tSeen[key]) return;
+  tSeen[key] = 1;
+  let d = null; try { d = JSON.parse(msg.p); } catch (e) {}
+  if (d && d.type === "progress" && d.task === TASK_SLUG && /^[A-Z2-9]{10}$/.test(d.device || "")) {
+    storeProgress(d);
+    const m = fbMsg({ type: "ack", id: d.id, seq: d.seq }, 1900);
+    tAuth().then(tok => fbReq("POST", room + "/out/" + d.device, m, tok)).catch(() => {});
+  }
+  tAuth().then(tok => fbReq("DELETE", room + "/in/" + key, undefined, tok)).catch(() => { delete tSeen[key]; });
+}
+function tOnEv(es, room, e) {
+  if (es !== tES) return;
+  let v; try { v = JSON.parse(e.data); } catch (x) { return; }
+  if (!v) return;
+  const parts = String(v.path || "/").split("/").filter(Boolean);
+  if (!parts.length) { if (v.data && typeof v.data === "object") for (const k of Object.keys(v.data)) tHandle(room, k, v.data[k]); }
+  else if (parts.length === 1 && e.type === "put" && v.data && typeof v.data === "object") tHandle(room, parts[0], v.data);
+}
+async function tListen() {
+  tStop(); if (!TS) return;
+  if (!tRetry) onConn("wait");
+  const room = TS.room, here = () => TS && TS.room === room;
+  const later = () => { onConn("off"); tTimer = setTimeout(tListen, Math.min(30000, 2000 * 2 ** Math.min(tRetry++, 4))); };
+  try {
+    const tok = await tAuth(); if (!here()) return;
+    try { await fbReq("PUT", room + "/owner", (store.get(T_AUTH) || {}).uid, tok); }
+    catch (e) { if (here() && (e.status === 401 || e.status === 403)) { onConn("taken"); return; } throw e; }
+    if (!here()) return;
+    tStop();
+    const es = new EventSource(fbUrl(room + "/in", tok)); tES = es;
+    es.addEventListener("open", () => { if (es === tES) { tRetry = 0; onConn("live"); } });
+    es.addEventListener("put", e => tOnEv(es, room, e)); es.addEventListener("patch", e => tOnEv(es, room, e));
+    const drop = () => { if (es !== tES) return; tStop(); later(); };
+    es.addEventListener("auth_revoked", () => { tTok = null; drop(); });
+    es.addEventListener("cancel", () => { tTok = null; drop(); });
+    es.onerror = drop;
+    tTimer = setTimeout(() => { if (es === tES) { tTok = null; tListen(); } }, Math.max(60000, tTokExp - Date.now() - 360000));
+  } catch (e) { if (here()) later(); }
+}
+// Remove a class from Firebase (Clear, new link or 14-day removal); retried later if this laptop is offline.
+function tFbDel(room) { if (!/^[A-Z2-9]{6}$/.test(room || "")) return; const L = store.get(T_DEL) || []; if (!L.includes(room)) { L.push(room); store.set(T_DEL, L); } tFbDelRun(); }
+async function tFbDelRun() {
+  const L = store.get(T_DEL) || []; if (!L.length) return;
+  let tok; try { tok = await tAuth(); } catch (e) { return; }
+  const done = room => { const M = (store.get(T_DEL) || []).filter(x => x !== room); if (M.length) store.set(T_DEL, M); else store.del(T_DEL); };
+  for (const room of L.slice()) { try { await fbReq("DELETE", room, undefined, tok); done(room); } catch (e) { if (e.status === 401 || e.status === 403) done(room); } }
+}
+
+/* ---------- Student: attempt, resume after a refresh, timer that ignores time away ---------- */
+const DEVICE_KEY = TASK_SLUG + ":device", OUTBOX = TASK_SLUG + ":outbox:" + ROOM;
+const resumeKey = name => TASK_SLUG + ":resume:" + ROOM + ":" + nameKey(name);
+const deviceId = (() => { if (MODE !== "student") return ""; const d = store.get(DEVICE_KEY); if (typeof d === "string" && /^[A-Z2-9]{10}$/.test(d)) return d; const n = randCode(10); store.set(DEVICE_KEY, n); return n; })();
+let AT = null; // this attempt: { id, name, cls, startedAt, seq, activeMs, answers, savedAt }
+let runFrom = 0;
+// Press Start: returns the saved answers to put back (same device, same first name, not finished), or null for a new attempt.
+function beginAttempt(name, cls) {
+  const s = store.get(resumeKey(name));
+  const resumed = !!(s && s.id && Date.now() - s.savedAt <= KEEP_MS);
+  AT = resumed ? s : { id: Date.now().toString(36) + randCode(6), startedAt: Date.now(), seq: 0, activeMs: 0, answers: null };
+  AT.name = String(name).trim(); AT.cls = cls; runFrom = Date.now();
+  return resumed ? AT.answers : null;
+}
+function activeMs() { return AT ? AT.activeMs + (runFrom ? Date.now() - runFrom : 0) : 0; }
+// Call after every answer change, every Check answers and from the 1-second tick (about every 5 s). answers = anything JSON.
+function saveResume(answers) {
+  if (!AT || !runFrom) return;
+  AT.activeMs = activeMs(); runFrom = Date.now(); AT.answers = answers; AT.savedAt = Date.now();
+  store.set(resumeKey(AT.name), AT);
+}
+function finishAttempt() { AT.activeMs = activeMs(); runFrom = 0; store.del(resumeKey(AT.name)); } // on Submit or End: nothing left to resume
+
+/* ---------- Student: sending (whole progress each time, kept and resent until the teacher's screen confirms) ---------- */
+let boxMem = {}, stBusy = false; const tries = {};
+function box() { return store.get(OUTBOX) || boxMem; }
+function setBox(b) { boxMem = b; store.set(OUTBOX, b); }
+function allSent() { return !AT || !box()[AT.id]; }
+// parts: 0-1 for each checked part, null if not checked. overall: null until finished.
+function sendProgress(parts, finished, endedEarly) {
+  const r4 = x => Math.round(x * 10000) / 10000, done = parts.filter(v => typeof v === "number");
+  const overall = finished && done.length ? r4(done.reduce((a, b) => a + b, 0) / done.length) : null; // average of the checked parts' percentages
+  const now = Date.now(), b = box();
+  b[AT.id] = { type: "progress", task: TASK_SLUG, id: AT.id, seq: ++AT.seq, device: deviceId, name: AT.name, cls: AT.cls, startedAt: AT.startedAt, parts: parts.map(v => (typeof v === "number" ? r4(v) : null)), overall, finished: !!finished, endedEarly: !!endedEarly, submittedAt: finished ? now : null, savedAt: now };
+  if (!finished) store.set(resumeKey(AT.name), Object.assign({}, AT, { savedAt: now }));
+  setBox(b); delete tries[AT.id]; onSendStatus(false); stTick();
+  return overall;
+}
+async function stTick() {
+  if (MODE !== "student" || stBusy || !/^[A-Z2-9]{6}$/.test(ROOM) || !Object.keys(box()).length) return;
+  stBusy = true;
+  try {
+    for (const o of Object.values(box())) {
+      const t = tries[o.id] || (tries[o.id] = { n: 0, next: 0 });
+      if (Date.now() < t.next) continue;
+      t.next = Date.now() + Math.min(30000, 8000 * 2 ** t.n++);
+      const m = fbMsg(o); if (m) try { await fbReq("POST", ROOM + "/in", m); } catch (e) {}
+    }
+    let got = null; try { got = await fbReq("GET", ROOM + "/out/" + deviceId); } catch (e) {}
+    for (const k of Object.keys(got || {})) {
+      let d = null; try { d = JSON.parse(got[k].p); } catch (e) {}
+      fbReq("DELETE", ROOM + "/out/" + deviceId + "/" + k).catch(() => {});
+      const b = box(); if (d && d.type === "ack" && b[d.id] && d.seq >= b[d.id].seq) { delete b[d.id]; setBox(b); }
+    }
+  } finally { stBusy = false; }
+  if (AT) onSendStatus(allSent());
+}
+function studentInit() { // call once when MODE === "student"; also sends anything left over from an earlier visit
+  store.keys(TASK_SLUG + ":resume:").forEach(k => { const v = store.get(k); if (!v || !(Date.now() - v.savedAt <= KEEP_MS)) store.del(k); });
+  store.keys(TASK_SLUG + ":outbox:").forEach(k => { const b = store.get(k) || {}; Object.keys(b).forEach(i => { if (!(Date.now() - b[i].savedAt <= KEEP_MS)) delete b[i]; }); if (Object.keys(b).length) store.set(k, b); else store.del(k); });
+  stTick(); setInterval(stTick, 2000);
+}
+window.addEventListener("online", () => {
+  if (MODE === "teacher") { if (TS) { tRetry = 0; tListen(); } tFbDelRun(); }
+  else { Object.keys(tries).forEach(k => delete tries[k]); stTick(); }
+});
+
+/* ---------- Helpers and questions (from the original task) ---------- */
 const $ = id => document.getElementById(id);
 const MINUS = "−";
 function el(tag, attrs = {}, kids = []) {
@@ -538,18 +801,26 @@ function pickItem(p, sel, ans) {
   return reg({ part: p, max: 1, mark: () => sel.value === ans ? 1 : 0, answered: () => sel.value !== "", blank: () => [sel],
     annotate(s) { sel.classList.add(s ? "okc" : "badc"); } });
 }
-function box(label, cls) { return el("input", { class: "box" + (cls ? " " + cls : ""), inputmode: "text", autocomplete: "off", spellcheck: "false", "aria-label": label }); }
+function ibox(label, cls) { return el("input", { class: "box" + (cls ? " " + cls : ""), inputmode: "text", autocomplete: "off", spellcheck: "false", "aria-label": label }); }
 
 function inItem(p, input, test, host, fbHtml) {
+  input.dataset.kind = test.kind || "text";
   return reg({ part: p, max: 1, mark: () => test(input.value) ? 1 : 0, answered: () => input.value.trim() !== "", blank: () => [input],
-    annotate(s) { input.classList.add(s ? "okc" : "badc"); if (!s && fbHtml && host) host.appendChild(fbBox(fbHtml)); } });
+    annotate(s) { input.classList.add(s ? "okc" : "badc"); if (!s && fbHtml && host) host.appendChild(fbBox(fbHtml));
+      const nt = s && test.note ? test.note(input.value) : null; if (nt && host) host.appendChild(el("div", { class: "note", html: nt })); } });
 }
 const T = {
-  num: (t, tol) => s => numOK(s, t, tol),
-  val: t => s => valOK(s, t),
+  // whole numbers and decimals; kind tells the page which phone keyboard suits the box
+  num: (t, tol) => Object.assign(s => numOK(s, t, tol), { kind: t < 0 ? "neg" : "num" }),
+  // an answer the question asks to round to dp decimal places: marked right within half a unit, with a note if it wasn't rounded
+  dp: (t, dp) => Object.assign(s => numOK(s, t, 0.5 * Math.pow(10, -dp) + 1e-9), { kind: t < 0 ? "neg" : "num",
+    note: s => { const c = clean(s), d = (c.split(".")[1] || "").length; return d > dp ? "Right, but round your answer to " + dp + " decimal place" + (dp === 1 ? "" : "s") + ": <b>" + t.toFixed(dp) + "</b>." : null; } }),
+  val: t => Object.assign(s => valOK(s, t), { kind: t < 0 ? "neg" : "text" }),
   simp: (n, d) => s => simpOK(s, n, d),
   
-  frac: (n, d) => s => { const f = frac(s); return !!f && Math.abs(f.n / f.d - n / d) < 1e-9; },
+  // any equivalent fraction, or a decimal or percentage within 0.006
+  frac: (n, d) => s => { const f = frac(s); if (f) return Math.abs(f.n / f.d - n / d) < 1e-9;
+    const c = clean(s); const pc = /^(-?\d*\.?\d+)%$/.exec(c); const v = pc ? +pc[1] / 100 : num(c); return v !== null && Math.abs(v - n / d) <= 0.006; },
   expr: list => s => list.map(normX).includes(normX(s))
 };
 function row(host, kids) { const r = el("div", { class: "qa-row" }); kids.forEach(k => r.appendChild(typeof k === "string" ? el("span", { class: "qa-text", html: k }) : k)); host.appendChild(r); return r; }
@@ -592,7 +863,7 @@ function vennItem(p, host, label, ans, why) {
   const regionAt = (x, y) => { const inA = Math.hypot(x - A[0], y - A[1]) <= R, inB = Math.hypot(x - B[0], y - B[1]) <= R; return inA && inB ? "ab" : inA ? "a" : inB ? "b" : (x >= 10 && x <= W - 10 && y >= 10 && y <= H - 10 ? "n" : null); };
   const toggle = k => { if (!k || isLocked(p)) return; on.has(k) ? on.delete(k) : on.add(k); draw(); };
   svg.addEventListener("click", e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); toggle(regionAt(q.x, q.y)); });
-  svg.__venn = { set: ks => { on.clear(); ks.forEach(k => on.add(k)); draw(); } };
+  svg.__venn = { set: ks => { on.clear(); ks.forEach(k => on.add(k)); draw(); }, get: () => [...on] };
   const cell = el("div", { class: "venn-cell" }, [el("div", { class: "venn-cap", html: label }), el("div", { class: "graph-box" }, [svg])]);
   host.appendChild(cell); draw();
   const same = () => on.size === target.size && [...on].every(k => target.has(k));
@@ -669,8 +940,8 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
 
   const q4 = qBlock(panel, "Count and copy from page 1. Type your answer.", "Look closely");
   const l4 = el("div", { class: "qlist" }); q4.appendChild(l4);
-  const w1 = qa(l4), n1 = box("Number of trigonometry steps"); row(w1, [ql(0) + "How many steps are in the <b>Trigonometry steps</b>?", n1]);
-  const w3 = qa(l4), n3 = box("Last step word", "wide"); row(w3, [ql(1) + "The last step of both lists says: write your answer with…", n3]);
+  const w1 = qa(l4), n1 = ibox("Number of trigonometry steps"); row(w1, [ql(0) + "How many steps are in the <b>Trigonometry steps</b>?", n1]);
+  const w3 = qa(l4), n3 = ibox("Last step word", "wide"); row(w3, [ql(1) + "The last step of both lists says: write your answer with…", n3]);
   group(p, q4, [
     inItem(p, n1, T.num(5), w1, "The Trigonometry steps go from 1) Label the sides to 5) Write your answer: <b>5 steps</b>."),
     inItem(p, n3, word(["units", "units!", "unit"]), w3, "Both lists finish with “Write your answer (with <b>units</b>!)”.")
@@ -699,10 +970,10 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const s31 = qa(l3); s31.appendChild(el("span", { html: "<b>Step 1.</b> Finding the long side means you…" }));
   const i3 = [choiceItem(p, s31, ["ADD the squares", "SUBTRACT the squares"], "ADD the squares", "Finding the hypotenuse (long side) → <b>ADD</b>: c = √(a² + b²).")];
   const s32 = qa(l3);
-  const b32 = box("Value of 6 squared plus 8 squared");
+  const b32 = ibox("Value of 6 squared plus 8 squared");
   row(s32, ["<b>Step 2.</b> " + M("c = √(6² + 8²) = √"), b32]);
   i3.push(inItem(p, b32, T.num(100), s32, "6² + 8² = 36 + 64 = <b>100</b>."));
-  const s33 = qa(l3); const b33 = box("Hypotenuse c");
+  const s33 = qa(l3); const b33 = ibox("Hypotenuse c");
   row(s33, ["<b>Step 3.</b> " + M("c ="), b33, el("span", { class: "unit", text: "cm" })]);
   i3.push(inItem(p, b33, T.num(10), s33, "c = √100 = <b>10 cm</b>."));
   group(p, q3, i3);
@@ -714,7 +985,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const i5 = [choiceItem(p, s51, ["sin θ = O/H", "cos θ = A/H", "tan θ = O/A"], "sin θ = O/H", "O and H → <b>SOH</b>: sin θ = Opposite ÷ Hypotenuse.", true)];
   const s52 = qa(l5); s52.appendChild(el("span", { html: "<b>Step 2.</b> " + M("sin 30° = " + F("x", "12")) + ". The letter is on top, so…" }));
   i5.push(choiceItem(p, s52, ["x = 12 × sin 30°", "x = 12 ÷ sin 30°", "x = sin 30° ÷ 12"], "x = 12 × sin 30°", "Letter on top (numerator) → <b>multiply</b>: x = 12 × sin 30°.", true));
-  const s53 = qa(l5); const b53 = box("x");
+  const s53 = qa(l5); const b53 = ibox("x");
   row(s53, ["<b>Step 3.</b> " + M("x ="), b53, el("span", { class: "unit", text: "cm" })]);
   i5.push(inItem(p, b53, T.num(6, 0.051), s53, "x = 12 × sin 30° = 12 × 0.5 = <b>6 cm</b>."));
   group(p, q5, i5);
@@ -722,13 +993,13 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   
   const q6 = qBlock(panel, "Answer each one. Round to 1 decimal place.", "Solve");
   const l6 = el("div", { class: "qlist" }); q6.appendChild(l6);
-  const w61 = qa(l6); const b61 = box("Hypotenuse h");
+  const w61 = qa(l6); const b61 = ibox("Hypotenuse h");
   row(w61, [ql(0) + "The side adjacent to a 40° angle is 8 cm. Find the hypotenuse.", M("h ="), b61, el("span", { class: "unit", text: "cm" })]);
-  const w62 = qa(l6); const b62 = box("Angle theta");
+  const w62 = qa(l6); const b62 = ibox("Angle theta");
   row(w62, [ql(1) + "The opposite side is 7 m and the adjacent side is 4 m. Find the angle.", M("θ ="), b62, el("span", { class: "unit", text: "°" })]);
   const i6 = [
-    inItem(p, b61, T.num(10.4, 0.051), w61, "A and H → <b>CAH</b>: cos 40° = 8/h. The letter is on the bottom, so <b>divide</b>: h = 8 ÷ cos 40° = 8 ÷ 0.766… = <b>10.4 cm</b>."),
-    inItem(p, b62, T.num(60.3, 0.051), w62, "O and A → <b>TOA</b>: tan θ = 7/4 = 1.75. Finding an angle → use <b>SHIFT</b>: θ = tan⁻¹(1.75) = 60.25… = <b>60.3°</b>.")
+    inItem(p, b61, T.dp(10.4, 1), w61, "A and H → <b>CAH</b>: cos 40° = 8/h. The letter is on the bottom, so <b>divide</b>: h = 8 ÷ cos 40° = 8 ÷ 0.766… = <b>10.4 cm</b>."),
+    inItem(p, b62, T.dp(60.3, 1), w62, "O and A → <b>TOA</b>: tan θ = 7/4 = 1.75. Finding an angle → use <b>SHIFT</b>: θ = tan⁻¹(1.75) = 60.25… = <b>60.3°</b>.")
   ];
   group(p, q6, i6);
 
@@ -742,9 +1013,9 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const r7 = el("div", { class: "qlist" });
   q7.appendChild(el("div", { class: "graph-row" }, [el("div", { class: "graph-box" }, [sv7]), r7]));
   const i7 = [];
-  const w72 = qa(r7); const b72 = box("Height of the tree");
+  const w72 = qa(r7); const b72 = ibox("Height of the tree");
   row(w72, ["Height of the tree (1 d.p.):", M("h ="), b72, el("span", { class: "unit", text: "m" })]);
-  i7.push(inItem(p, b72, T.num(14, 0.051), w72, "h is opposite 35° and 20 m is adjacent → <b>TOA</b>: tan 35° = h/20, so h = 20 × tan 35° = 20 × 0.700… = <b>14.0 m</b>."));
+  i7.push(inItem(p, b72, T.dp(14, 1), w72, "h is opposite 35° and 20 m is adjacent → <b>TOA</b>: tan 35° = h/20, so h = 20 × tan 35° = 20 × 0.700… = <b>14.0 m</b>."));
   group(p, q7, i7);
   finishPanel(p, panel);
 })();
@@ -763,11 +1034,11 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
 
   const q2 = qBlock(panel, "Copy the answers to the worked examples on page 2.", "Find the example");
   const l2 = el("div", { class: "qlist" }); q2.appendChild(l2);
-  const wa = qa(l2), am = box("Table rule gradient"), ac = box("Table rule y-intercept");
+  const wa = qa(l2), am = ibox("Table rule gradient"), ac = ibox("Table rule y-intercept");
   row(wa, [ql(0) + "The example table gives the rule", M("y ="), am, M("x +"), ac]);
   const ia = [inItem(p, am, T.num(3)), inItem(p, ac, T.num(4))];
   afterItems(p, ia, wa, () => "Look under <b>Writing a rule from a table</b>: y goes up by 3, and y = 4 under x = 0, so <b>y = 3x + 4</b>.");
-  const wb = qa(l2), bu = box("Example gradient unsimplified", "wide"), bs = box("Example gradient simplified", "wide");
+  const wb = qa(l2), bu = ibox("Example gradient unsimplified", "wide"), bs = ibox("Example gradient simplified", "wide");
   row(wb, [ql(1) + "The gradient of " + M("(3, −2)") + " and " + M("(−1, 4)") + ". Unsimplified:", M("m ="), bu]);
   row(wb, ["Simplified:", M("m ="), bs]);
   const ib = [inItem(p, bu, T.frac(-3, 2)), inItem(p, bs, T.simp(-3, 2))];
@@ -796,7 +1067,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const E1 = [["y = 3 − x", -1, 3]];
   const i1 = [];
   E1.forEach(([eq, m, c], k) => {
-    const w = qa(l1); const bm = box("Gradient of " + eq), bc = box("y-intercept of " + eq);
+    const w = qa(l1); const bm = ibox("Gradient of " + eq), bc = ibox("y-intercept of " + eq);
     row(w, [ql(k) + M(eq), M("m ="), bm, M("c ="), bc]);
     const it = [inItem(p, bm, T.num(m)), inItem(p, bc, T.num(c))];
     afterItems(p, it, w, () => "Rewrite it as y = −x + 3. ‘−x’ means −1x, so <b>m = −1</b> and <b>c = 3</b>.");
@@ -806,7 +1077,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
 
   // Q3 gradient from two points
   const q3 = qBlock(panel, "Find the gradient of the line through <span class='m'>(2, −1)</span> and <span class='m'>(6, 7)</span>.", "With steps");
-  const w3 = qa(q3); const r1 = box("y2 minus y1"), r2 = box("x2 minus x1"), r3 = box("Gradient");
+  const w3 = qa(q3); const r1 = ibox("y2 minus y1"), r2 = ibox("x2 minus x1"), r3 = ibox("Gradient");
   row(w3, [M("m = " + F("y₂ − y₁", "x₂ − x₁") + " = " + F("7 − (−1)", "6 − 2") + " ="), el("span", { class: "frac" }, [el("span", {}, [r1]), el("span", {}, [r2])]), M("="), r3]);
   const i3 = [inItem(p, r1, T.num(8)), inItem(p, r2, T.num(4)), inItem(p, r3, T.val(2))];
   afterItems(p, i3, w3, () => "7 − (−1) = 7 + 1 = <b>8</b> (watch the negative!) and 6 − 2 = <b>4</b>, so m = 8 ÷ 4 = <b>2</b>.");
@@ -818,11 +1089,11 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   G4.line(G4.lines, -2 / 3, 2); G4.dot(G4.pts, 0, 2, "kp"); G4.dot(G4.pts, 6, -2, "kp");
   const r4b = el("div", { class: "qlist" });
   q4.appendChild(el("div", { class: "graph-row" }, [el("div", { class: "graph-box" }, [G4.svg]), r4b]));
-  const wa = qa(r4b); const fall = box("Rise or fall"), run = box("Run");
+  const wa = qa(r4b); const fall = ibox("Rise or fall"), run = ibox("Run");
   row(wa, [ql(0) + "Rise (+) or fall (−):", fall]); row(wa, ["Run (right):", run]);
-  const wb = qa(r4b); const un = box("Gradient unsimplified", "wide"), si = box("Gradient simplified", "wide");
+  const wb = qa(r4b); const un = ibox("Gradient unsimplified", "wide"), si = ibox("Gradient simplified", "wide");
   row(wb, [ql(1) + "Gradient, unsimplified:", M("m ="), un]); row(wb, ["Gradient, simplified:", M("m ="), si]);
-  const wc = qa(r4b); const c4 = box("y-intercept");
+  const wc = qa(r4b); const c4 = ibox("y-intercept");
   row(wc, [ql(2) + "y-intercept:", M("c ="), c4]);
   const i4 = [inItem(p, fall, T.num(-4)), inItem(p, run, T.num(6)), inItem(p, un, T.frac(-4, 6)), inItem(p, si, T.simp(-2, 3)), inItem(p, c4, T.num(2))];
   afterItems(p, i4, r4b, () => "From (0, 2) to (6, −2) the line <b>falls 4</b> (−4) while it runs <b>6</b> right. m = " + M(F("−4", "6")) + " = " + M(F("−2", "3")) + " (divide top and bottom by 2). It crosses the y-axis at <b>c = 2</b>.");
@@ -842,6 +1113,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const clr = el("button", { class: "small-btn", type: "button", text: "Clear my points" });
   clr.addEventListener("click", () => { if (isLocked(p)) return; st.pts = []; msg = ""; render5(); });
   const gbox = el("div", { class: "graph-box" }, [G5.svg]);
+  gbox.classList.add("plotbox"); gbox.__plot = { get: () => st.pts.map(q => q.slice()), set: pts => { st.pts = (pts || []).slice(0, 4).map(q => [+q[0], +q[1]]); msg = ""; render5(); } };
   q5.append(el("div", { class: "toolbar" }, [clr]), gbox, status);
   const isT = q => target.some(t => t[0] === q[0] && t[1] === q[1]);
   function render5() {
@@ -860,9 +1132,9 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   
   const q7 = qBlock(panel, "Parallel and perpendicular lines.", "Recall + solve");
   const l7 = el("div", { class: "qlist" }); q7.appendChild(l7);
-  const w71 = qa(l7); const p71 = box("Parallel gradient");
+  const w71 = qa(l7); const p71 = ibox("Parallel gradient");
   row(w71, [ql(0) + "The gradient of a line <b>parallel</b> to " + M("y = 4x − 1") + " is", p71]);
-  const w72 = qa(l7); const p72 = box("Perpendicular gradient", "wide");
+  const w72 = qa(l7); const p72 = ibox("Perpendicular gradient", "wide");
   row(w72, [ql(1) + "The gradient of a line <b>perpendicular</b> to " + M("y = " + F("2", "3") + "x + 1") + " is", p72]);
   const i7 = [
     inItem(p, p71, T.val(4), w71, "Parallel lines have the <b>same</b> gradient: <b>4</b>."),
@@ -897,11 +1169,11 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
 
   const q2 = qBlock(panel, "Copy from the worked examples on page 3.", "Find the example");
   const l2 = el("div", { class: "qlist" }); q2.appendChild(l2);
-  const wa = qa(l2), ax = box("Substitution example x"), ay = box("Substitution example y");
+  const wa = qa(l2), ax = ibox("Substitution example x"), ay = ibox("Substitution example y");
   row(wa, [ql(0) + "The <b>substitution</b> example's answer is", M("("), ax, M(","), ay, M(")")]);
   const ia = [inItem(p, ax, T.num(2)), inItem(p, ay, T.num(1))];
   afterItems(p, ia, wa, () => "Look at step 5 of the substitution example: <b>(2, 1)</b>.");
-  const wb = qa(l2), bx = box("Elimination example x"), by = box("Elimination example y");
+  const wb = qa(l2), bx = ibox("Elimination example x"), by = ibox("Elimination example y");
   row(wb, [ql(1) + "The <b>elimination</b> example's answer is", M("("), bx, M(","), by, M(")")]);
   const ib = [inItem(p, bx, T.num(5)), inItem(p, by, T.num(-2))];
   afterItems(p, ib, wb, () => "Look at the end of the elimination example: <b>(5, −2)</b>.");
@@ -930,7 +1202,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const l1 = el("div", { class: "qlist" }); q1.appendChild(l1);
   const s11 = qa(l1); s11.appendChild(el("span", { html: "<b>Step 1.</b> Substitute, using brackets:" }));
   const i1 = [choiceItem(p, s11, ["x + (2x) = 9", "(2x) + y = 9", "2x + 9 = y"], "x + (2x) = 9", "Replace y with (2x) in the other equation: <b>x + (2x) = 9</b>.", true)];
-  const s12 = qa(l1); const bx = box("x"), by = box("y");
+  const s12 = qa(l1); const bx = ibox("x"), by = ibox("y");
   row(s12, ["<b>Step 2.</b> Solve, then write the point:", M("("), bx, M(","), by, M(")")]);
   const i1b = [inItem(p, bx, T.num(3)), inItem(p, by, T.num(6))];
   afterItems(p, i1b, s12, () => "3x = 9 → <b>x = 3</b>. Then y = 2 × 3 = <b>6</b>. Answer: <b>(3, 6)</b>.");
@@ -939,7 +1211,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   
   const q3 = qBlock(panel, "<b>Real life.</b> At the movies, 2 adult tickets and 1 child ticket cost $40. One adult ticket and 1 child ticket cost $25. Let <span class='m'>a</span> = the adult price and <span class='m'>c</span> = the child price.", "Real world");
   q3.appendChild(el("p", { class: "tip", html: M("2a + c = 40") + " and " + M("a + c = 25") + ". The c terms match, so subtract." }));
-  const w3 = qa(q3); const ta = box("Adult ticket price"), tc = box("Child ticket price");
+  const w3 = qa(q3); const ta = ibox("Adult ticket price"), tc = ibox("Child ticket price");
   row(w3, ["Adult ticket: $", ta, "&nbsp; Child ticket: $", tc]);
   const i3 = [inItem(p, ta, T.num(15)), inItem(p, tc, T.num(10))];
   afterItems(p, i3, w3, () => "(2a + c) − (a + c) = 40 − 25 → <b>a = 15</b>. Then 15 + c = 25 → <b>c = 10</b>. Adult $15, child $10.");
@@ -954,11 +1226,11 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   ];
   const i4 = [];
   IX.forEach(([e, b, n, why], k) => {
-    const w = qa(l4); const bb = box("Power for " + e, "sup");
+    const w = qa(l4); const bb = ibox("Power for " + e, "sup");
     row(w, [ql(k) + M(e + " ="), M(b), bb]);
     i4.push(inItem(p, bb, T.num(n), w, why));
   });
-  const w4e = qa(l4); const co = box("Coefficient"), pw = box("Power of a", "sup");
+  const w4e = qa(l4); const co = ibox("Coefficient"), pw = ibox("Power of a", "sup");
   row(w4e, [ql(2) + M("(2a³)² ="), co, M("a"), pw]);
   const i4e = [inItem(p, co, T.num(4)), inItem(p, pw, T.num(6))];
   afterItems(p, i4e, w4e, () => "Everything in the bracket is squared: 2² = <b>4</b> and (a³)² = a<sup>3×2</sup> = a⁶. So <b>4a⁶</b>.");
@@ -969,14 +1241,14 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const q5 = qBlock(panel, "Algebraic fractions. Type answers like <span class='ex'><code>3x/5</code></span>.", "Fractions");
   const l5 = el("div", { class: "qlist" }); q5.appendChild(l5);
   const i5 = [];
-  const w52 = qa(l5); const f2u = box("Unsimplified", "wide"), f2s = box("Simplified", "wide");
+  const w52 = qa(l5); const f2u = ibox("Unsimplified", "wide"), f2s = ibox("Simplified", "wide");
   row(w52, [ql(0) + M(F("x", "3") + " + " + F("x", "6")) + " &nbsp; Unsimplified:", f2u, "&nbsp; Simplified:", f2s]);
   const i5b = [inItem(p, f2u, T.expr(["3x/6", "(3x)/6"])), inItem(p, f2s, T.expr(["x/2", "1/2x", "(1/2)x"]))];
   afterItems(p, i5b, w52, () => "Common denominator 6: " + M(F("x", "3") + " = " + F("2x", "6")) + ", so " + M(F("2x", "6") + " + " + F("x", "6") + " = " + F("3x", "6")) + ". Divide top and bottom by 3: <b>" + M(F("x", "2")) + "</b>.");
   i5.push(...i5b);
   const w53 = qa(l5); w53.appendChild(el("span", { html: ql(1) + M(F("4x", "y") + " ÷ " + F("2", "y")) + ". The first step is:" }));
   i5.push(choiceItem(p, w53, ["4x/y × y/2", "y/4x × 2/y", "4x/y ÷ y/2", "4x ÷ 2"], "4x/y × y/2", "Never divide fractions: <b>keep</b> the first, <b>change</b> ÷ to ×, <b>flip</b> the second: 4x/y × y/2.", true));
-  const w54 = qa(l5); const f4 = box("Simplified answer", "wide");
+  const w54 = qa(l5); const f4 = ibox("Simplified answer", "wide");
   row(w54, ["So " + M(F("4x", "y") + " ÷ " + F("2", "y") + " =") + " (simplified)", f4]);
   i5.push(inItem(p, f4, T.expr(["2x"]), w54, "4x/y × y/2 = 4xy/2y. The y's cancel and 4 ÷ 2 = 2, so the answer is <b>2x</b>."));
   group(p, q5, i5);
@@ -1008,9 +1280,9 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
 
   const q3 = qBlock(panel, "Copy from page 5. Type your answer.", "Look closely");
   const l3 = el("div", { class: "qlist" }); q3.appendChild(l3);
-  const wb = qa(l3), b = box("Example word after arm", "wide"); row(wb, [ql(0) + "Example: height & arm…", b]);
-  const wc = qa(l3), c = box("Bivariate example", "wide"); row(wc, [ql(1) + "Example: km driven & the cost of an…", c]);
-  const we = qa(l3), e = box("Equation form", "wide"); row(we, [ql(2) + "A line of best fit's equation is written as", M("y ="), e]);
+  const wb = qa(l3), b = ibox("Example word after arm", "wide"); row(wb, [ql(0) + "Example: height & arm…", b]);
+  const wc = qa(l3), c = ibox("Bivariate example", "wide"); row(wc, [ql(1) + "Example: km driven & the cost of an…", c]);
+  const we = qa(l3), e = ibox("Equation form", "wide"); row(we, [ql(2) + "A line of best fit's equation is written as", M("y ="), e]);
   group(p, q3, [
     inItem(p, b, word(["span", "armspan"]), wb, "Bivariate data box: “height & arm <b>span</b>”."),
     inItem(p, c, word(["uber", "uber."]), wc, "Bivariate data box: “km driven & the cost of an <b>Uber</b>”."),
@@ -1052,7 +1324,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   
   const q3 = qBlock(panel, "<b>Real life.</b> For the study data (0 to 8 hours), the line of best fit is " + M("score = 5 × hours + 40") + ".", "Real world");
   const l3 = el("div", { class: "qlist" }); q3.appendChild(l3);
-  const w31 = qa(l3); const pr = box("Predicted score for 4 hours");
+  const w31 = qa(l3); const pr = ibox("Predicted score for 4 hours");
   row(w31, [ql(0) + "Predict the score for a student who studies 4 hours:", pr]);
   const i3 = [inItem(p, pr, T.num(60), w31, "5 × 4 + 40 = 20 + 40 = <b>60</b>.")];
   const w32 = qa(l3); const ty = pick("4 hours", ["interpolation (reliable)", "extrapolation (unreliable)"]);
@@ -1135,8 +1407,8 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
 
   const q3 = qBlock(panel, "Copy from page 6. Type or choose your answer.", "Look closely");
   const l3 = el("div", { class: "qlist" }); q3.appendChild(l3);
-  const wa = qa(l3), a = box("Complementary events add to"); row(wa, [ql(0) + "Complementary events add up to", a]);
-  const wb = qa(l3), b = box("Percentage multiplier"); row(wb, [ql(1) + "To make a percentage, multiply the decimal by", b]);
+  const wa = qa(l3), a = ibox("Complementary events add to"); row(wa, [ql(0) + "Complementary events add up to", a]);
+  const wb = qa(l3), b = ibox("Percentage multiplier"); row(wb, [ql(1) + "To make a percentage, multiply the decimal by", b]);
   const we = qa(l3), e = pick("Bottom of the conditional probability formula", ["n(A)", "n(B)", "n(ξ)"]);
   row(we, [ql(2) + M("Pr(A | B) = n(A ∩ B) ÷"), e]);
   const it = [
@@ -1148,7 +1420,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   group(p, q3, it);
 
   const qsa = qBlock(panel, "Use the worked example in the <b>Tree diagrams</b> box on page 6 (Sam or Alex says “yes”).", "Find the example");
-  const wsa = qa(qsa), sab = box("Probability that Sam or Alex says yes");
+  const wsa = qa(qsa), sab = ibox("Probability that Sam or Alex says yes");
   row(wsa, ["Pr(yes) =", sab, "(as a decimal)"]);
   group(p, qsa, [inItem(p, sab, T.val(0.42), wsa, "Tree diagrams example: multiply along each “yes” branch, then add: 0.6 × 0.5 + 0.4 × 0.3 = 0.3 + 0.12 = <b>0.42</b>.")]);
   finishPanel(p, panel);
@@ -1161,11 +1433,11 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   // Q5 basic probability
   const q5 = qBlock(panel, "A bag has 3 red, 5 blue and 2 green marbles. One marble is chosen at random.", "Probability");
   const l5 = el("div", { class: "qlist" }); q5.appendChild(l5);
-  const w51 = qa(l5); const pbu = box("Pr(blue) unsimplified", "wide"), pbs = box("Pr(blue) simplified", "wide"), pbp = box("Pr(blue) percent");
+  const w51 = qa(l5); const pbu = ibox("Pr(blue) unsimplified", "wide"), pbs = ibox("Pr(blue) simplified", "wide"), pbp = ibox("Pr(blue) percent");
   row(w51, [ql(0) + "Pr(blue) unsimplified:", pbu, "simplified:", pbs, "as a %:", pbp, el("span", { class: "unit", text: "%" })]);
   const i5 = [inItem(p, pbu, T.frac(5, 10)), inItem(p, pbs, T.simp(1, 2)), inItem(p, pbp, T.num(50))];
   afterItems(p, i5, w51, () => "5 blue out of 10 marbles: " + M(F("5", "10") + " = " + F("1", "2")) + " = 0.5 × 100 = <b>50%</b>.");
-  const w52 = qa(l5); const png = box("Pr(not green) simplified", "wide");
+  const w52 = qa(l5); const png = ibox("Pr(not green) simplified", "wide");
   row(w52, [ql(1) + "Pr(not green), simplified:", png]);
   i5.push(inItem(p, png, T.simp(4, 5), w52, "Pr(green) = 2/10, so Pr(not green) = 1 − 2/10 = 8/10 = <b>4/5</b>."));
   group(p, q5, i5);
@@ -1182,18 +1454,18 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const r6 = el("div", { class: "qlist" });
   q6.appendChild(el("div", { class: "graph-row" }, [el("div", { class: "graph-box" }, [tr]), r6]));
   const i6 = [];
-  const w62 = qa(r6); const rru = box("Pr(R, R) unsimplified", "wide"), rrs = box("Pr(R, R) simplified", "wide");
+  const w62 = qa(r6); const rru = ibox("Pr(R, R) unsimplified", "wide"), rrs = ibox("Pr(R, R) simplified", "wide");
   row(w62, [ql(0) + "Pr(red, red) unsimplified:", rru]); row(w62, ["simplified:", rrs]);
   const i6b = [inItem(p, rru, T.frac(6, 20)), inItem(p, rrs, T.simp(3, 10))];
   afterItems(p, i6b, w62, () => "One outcome → <b>multiply</b> along the branches: " + M(F("3", "5") + " × " + F("2", "4") + " = " + F("6", "20") + " = " + F("3", "10")) + ".");
-  const w63 = qa(r6); const oe = box("Pr(one of each colour) simplified", "wide");
+  const w63 = qa(r6); const oe = ibox("Pr(one of each colour) simplified", "wide");
   row(w63, [ql(1) + "Pr(one of each colour), simplified:", oe]);
   i6.push(...i6b, inItem(p, oe, T.simp(3, 5), w63, "Two outcomes, R then B and B then R. Multiply along each, then <b>add</b>: 3/5 × 2/4 + 2/5 × 3/4 = 6/20 + 6/20 = 12/20 = <b>3/5</b>."));
   group(p, q6, i6);
 
   // Q7 two-way table + set notation
   const q7 = qBlock(panel, "In a class of 30 students, 12 play sport (S), 8 play music (M) and 5 do both. Complete the two-way table.", "Two-way table");
-  const cells = { a: box("Sport and music"), b: box("Sport, not music"), c: box("Music, not sport"), d: box("Neither") };
+  const cells = { a: ibox("Sport and music"), b: ibox("Sport, not music"), c: ibox("Music, not sport"), d: ibox("Neither") };
   const tb = el("table", { class: "tw" });
   tb.innerHTML = `<tr><th></th><th>M</th><th>M′</th><th>Total</th></tr><tr><th>S</th><td data-k="a"></td><td data-k="b"></td><td>12</td></tr><tr><th>S′</th><td data-k="c"></td><td data-k="d"></td><td>18</td></tr><tr><th>Total</th><td>8</td><td>22</td><td>30</td></tr>`;
   tb.querySelectorAll("td[data-k]").forEach(td => td.appendChild(cells[td.dataset.k]));
@@ -1202,7 +1474,7 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   const i7 = Object.keys(cells).map(k => inItem(p, cells[k], T.num(ans7[k])));
   afterItems(p, i7, q7, () => "Both = n(S ∩ M) = <b>5</b>. Sport only = 12 − 5 = <b>7</b>. Music only = 8 − 5 = <b>3</b>. Neither = 18 − 3 = <b>15</b> (or 22 − 7).");
   const l7 = el("div", { class: "qlist" }); q7.appendChild(l7);
-  const w72 = qa(l7); const cu = box("Pr(S given M)", "wide");
+  const w72 = qa(l7); const cu = ibox("Pr(S given M)", "wide");
   row(w72, ["A music student is chosen. " + M("Pr(S | M)") + " (simplified):", cu]);
   const i7b = [inItem(p, cu, T.simp(5, 8), w72, "Given music means only the 8 music students count. 5 of them play sport: " + M("Pr(S | M) = " + F("n(S ∩ M)", "n(M)") + " = " + F("5", "8")) + ".")];
   group(p, q7, [...i7, ...i7b]);
@@ -1220,17 +1492,18 @@ const word = list => s => list.map(x => x.toLowerCase().replace(/\s+/g, "")).inc
   finishPanel(p, panel);
 })();
 
-
 /* ---------- Navigation ---------- */
 const NP = PARTS.length;
 const SCREENS = ["start", ...PARTS.map((_, i) => String(i + 1)), "review"];
-let cur = "start", ended = false;
+let cur = "start", ended = false, finalOverall = null;
 const isPart = n => /^\d+$/.test(n);
 const partItems = p => Q.filter(q => q.part === p && q.max > 0);
 const partScore = p => { const it = partItems(p); return [it.reduce((s, q) => s + q.mark(), 0), it.reduce((s, q) => s + q.max, 0)]; };
 const allChecked = () => PARTS.every((_, i) => checked[i + 1]);
 const frontier = () => { for (let p = 1; p <= NP; p++) if (!checked[p]) return p; return NP + 1; };
 const pct = (s, m) => Math.round(100 * s / m) + "%";
+const partsArr = () => PARTS.map((_, i) => { if (!checked[i + 1]) return null; const [s, m] = partScore(i + 1); return m ? s / m : 0; });
+const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 function showScreen(name) {
   SCREENS.forEach(s => $("s-" + s).hidden = s !== name);
@@ -1239,6 +1512,7 @@ function showScreen(name) {
   $("partNav").hidden = !isPart(name);
   if (name === "review") buildReview();
   updateNav(); window.scrollTo(0, 0);
+  if (started && !submitted) saveResume(getAnswers());
 }
 function updateNav() {
   renderSteps();
@@ -1252,12 +1526,14 @@ function updateNav() {
   }
   $("prevBtn").disabled = p === 1;
   $("checkBtn").hidden = !!checked[p];
-  $("nextBtn").hidden = !checked[p];
+  $("nextBtn").hidden = false;
+  $("nextBtn").disabled = !checked[p];
   $("nextBtn").textContent = p === NP ? "Go to submit page" : "Next part";
   flagged = flagged.filter(([q, els]) => { if (q.answered()) { els.forEach(e => e.classList.remove("missing")); return false; } return true; });
   if (checked[p]) { hint.textContent = ""; hint.classList.remove("miss"); }
+  else if (flagged.length) { /* keep the missed-answers message */ }
   else if (done) { hint.textContent = "Press Check answers to see how you went."; hint.classList.remove("miss"); }
-  else if (!flagged.length) { hint.textContent = "Answer every question in this part, then press Check answers."; hint.classList.remove("miss"); }
+  else { hint.textContent = "Answer every question in this part, then press Check answers."; hint.classList.remove("miss"); }
 }
 function renderSteps() {
   const st = $("steps"); st.replaceChildren();
@@ -1270,29 +1546,41 @@ function renderSteps() {
   }
   if (allChecked() || submitted) { const b = el("button", { class: "step" + (cur === "review" ? " cur" : ""), type: "button", text: "✓", "aria-label": "Scores and submit" }); b.addEventListener("click", () => showScreen("review")); st.appendChild(b); }
 }
-document.addEventListener("input", () => { if (started) updateNav(); });
-document.addEventListener("change", () => { if (started) updateNav(); });
-document.addEventListener("click", () => { if (started) setTimeout(updateNav, 0); });
+document.addEventListener("input", () => { if (started) { updateNav(); if (!submitted) saveResume(getAnswers()); } });
+document.addEventListener("change", () => { if (started) { updateNav(); if (!submitted) saveResume(getAnswers()); } });
+document.addEventListener("click", () => { if (started) setTimeout(() => { updateNav(); if (!submitted) saveResume(getAnswers()); }, 0); });
 $("prevBtn").addEventListener("click", () => showScreen(String(+cur - 1)));
 $("nextBtn").addEventListener("click", () => { if (checked[+cur]) showScreen(+cur === NP ? "review" : String(+cur + 1)); });
 $("revBack").addEventListener("click", () => showScreen(String(NP)));
 
+/* ---------- Answers: save and restore (refresh or accidental close) ---------- */
+function getAnswers() {
+  const host = $("partHost");
+  return {
+    v: 1, cur,
+    inputs: [...host.querySelectorAll("input.box")].map(i => i.value),
+    selects: [...host.querySelectorAll("select")].map(s => s.value),
+    chips: [...host.querySelectorAll(".chips")].map(c => [...c.querySelectorAll(".chip")].findIndex(b => b.getAttribute("aria-pressed") === "true")),
+    venns: [...host.querySelectorAll("svg.venn")].map(v => v.__venn.get()),
+    plots: [...host.querySelectorAll(".plotbox")].map(g => g.__plot.get()),
+    checked: PARTS.map((_, i) => !!checked[i + 1])
+  };
+}
+function restoreAnswers(a) {
+  if (!a || a.v !== 1) return;
+  const host = $("partHost");
+  host.querySelectorAll("input.box").forEach((i, k) => { if (a.inputs && typeof a.inputs[k] === "string") i.value = a.inputs[k]; });
+  host.querySelectorAll("select").forEach((s, k) => { if (a.selects && typeof a.selects[k] === "string") s.value = a.selects[k]; });
+  host.querySelectorAll(".chips").forEach((c, k) => { const n = a.chips ? a.chips[k] : -1; const b = c.querySelectorAll(".chip")[n]; if (n >= 0 && b) b.click(); });
+  host.querySelectorAll("svg.venn").forEach((v, k) => { if (a.venns && Array.isArray(a.venns[k])) v.__venn.set(a.venns[k]); });
+  host.querySelectorAll(".plotbox").forEach((g, k) => { if (a.plots && Array.isArray(a.plots[k])) g.__plot.set(a.plots[k]); });
+  (a.checked || []).forEach((c, i) => { if (c) checkPart(i + 1, true); });
+  const c = String(a.cur || "1");
+  showScreen(isPart(c) && (+c <= frontier() || checked[+c]) ? c : c === "review" && allChecked() ? "review" : String(Math.min(frontier(), NP)));
+}
+
 /* ---------- Check answers ---------- */
-$("checkBtn").addEventListener("click", () => {
-  const p = +cur;
-  if (checked[p] || submitted) return;
-  const missing = partItems(p).filter(q => !q.answered());
-  if (missing.length) {
-    flagged.forEach(([, els]) => els.forEach(e => e.classList.remove("missing")));
-    flagged = missing.map(q => { const els = q.blank ? q.blank() : []; els.forEach(e => e.classList.add("missing")); return [q, els]; });
-    const n = flagged.reduce((t, [, els]) => t + els.length, 0) || missing.length;
-    const hint = $("navHint");
-    hint.textContent = `You have missed ${n} answer${n === 1 ? "" : "s"}. ${n === 1 ? "It is" : "They are"} flashing orange above.`;
-    hint.classList.add("miss");
-    const first = flagged.find(([, els]) => els.length);
-    if (first) first[1][0].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    return;
-  }
+function checkPart(p, restoring) {
   checked[p] = true;
   $("s-" + p).querySelectorAll("input.box").forEach(i => i.readOnly = true);
   $("s-" + p).querySelectorAll("select").forEach(s => s.disabled = true);
@@ -1302,319 +1590,275 @@ $("checkBtn").addEventListener("click", () => {
   r.className = "part-result " + (s === m ? "good" : "mixed");
   r.innerHTML = `<strong>Part ${p}: ${s}/${m} (${pct(s, m)})</strong><span>${s === m ? "All correct. Well done!" : "Read the feedback in the red boxes above, then go to the next part."}</span>`;
   r.hidden = false;
-  sendRow("progress");
+  if (restoring) return;
+  saveResume(getAnswers());
+  sendProgress(partsArr(), false);
   updateNav();
   const firstFb = $("s-" + p).querySelector(".fb");
-  (firstFb || r).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  (firstFb || r).scrollIntoView({ behavior: smooth(), block: "center" });
+}
+$("checkBtn").addEventListener("click", () => {
+  const p = +cur;
+  if (checked[p] || submitted) return;
+  const missing = partItems(p).filter(q => !q.answered());
+  if (missing.length) {
+    flagged.forEach(([, els]) => els.forEach(e => e.classList.remove("missing")));
+    flagged = missing.map(q => { const els = q.blank ? q.blank() : []; els.forEach(e => e.classList.add("missing")); return [q, els]; });
+    const hint = $("navHint");
+    hint.textContent = "You missed some answers. Fill in the boxes flashing orange, then press Check answers again.";
+    hint.classList.add("miss");
+    const first = flagged.find(([, els]) => els.length);
+    if (first) first[1][0].scrollIntoView({ behavior: smooth(), block: "center" });
+    return;
+  }
+  checkPart(p, false);
 });
 
-/* ---------- Start ---------- */
-const nameOK = () => ROOM && $("fn").value.trim() && $("cl").value.trim();
+/* ---------- Start (and carrying on after a refresh) ---------- */
+const nameOK = () => /^[A-Z2-9]{6}$/.test(ROOM) && $("fn").value.trim() && $("cl").value.trim();
 ["fn", "cl"].forEach(id => $(id).addEventListener("input", () => $("startBtn").disabled = !nameOK()));
 $("nameForm").addEventListener("submit", e => { e.preventDefault(); if (nameOK()) $("startBtn").click(); });
-let tickIv = 0;
+let tickN = 0;
 $("startBtn").addEventListener("click", () => {
   if (!nameOK() || started) return;
-  started = true; startTime = Date.now();
-  sendRow("progress");
-  $("who").textContent = $("fn").value.trim() + " · " + $("cl").value.trim();
+  const name = $("fn").value.trim().replace(/\s+/g, " "), cls = $("cl").value.trim();
+  started = true;
+  const saved = beginAttempt(name, cls);
+  $("who").textContent = name + " · " + cls;
   ["fn", "cl"].forEach(id => $(id).disabled = true);
   $("top").hidden = false; $("endBtn").hidden = false;
-  showScreen("1"); tick(); tickIv = setInterval(tick, 1000);
+  if (saved) restoreAnswers(saved); else showScreen("1");
+  sendProgress(partsArr(), false);
+  tick(); setInterval(tick, 1000);
 });
-function elapsed() { const s = Math.floor(((submitted ? endTime : Date.now()) - startTime) / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function fmtMs(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function tick() {
   if (!started) return;
-  const t = $("timer"); t.textContent = elapsed() + (submitted ? "" : " / " + SUGGESTED_MINUTES + ":00");
-  t.classList.toggle("over", !submitted && Date.now() - startTime > SUGGESTED_MINUTES * 60000);
+  const ms = activeMs(), t = $("timer");
+  t.textContent = fmtMs(ms) + (submitted ? "" : " / " + SUGGESTED_MINUTES + ":00");
+  t.classList.toggle("over", !submitted && ms > SUGGESTED_MINUTES * 60000);
+  if (!submitted && ++tickN % 5 === 0) saveResume(getAnswers());
 }
-window.addEventListener("beforeunload", e => { if (started && !submitted) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (started && (!submitted || !allSent())) { e.preventDefault(); e.returnValue = ""; } });
 
-/* ---------- Scores, submit and End my task ---------- */
-function checkedTotals() { let s = 0, m = 0; for (let p = 1; p <= NP; p++) if (checked[p]) { const [a, b] = partScore(p); s += a; m += b; } return [s, m]; }
+/* ---------- Scores, submit, End my task, Start again ---------- */
 function buildReview() {
   const t = $("scoreTable"); t.replaceChildren();
   t.appendChild(el("tr", {}, [el("th", { text: "Part" }), el("th", { text: "Score", style: "text-align:right" }), el("th", { text: "Percent", style: "text-align:right" })]));
   for (let p = 1; p <= NP; p++) {
-    const [s, m] = partScore(p);
-    const nd = !checked[p];
+    const [s, m] = partScore(p), nd = !checked[p];
     t.appendChild(el("tr", {}, [el("td", { text: p + ". " + PARTS[p - 1].name }), el("td", { class: "n", text: nd ? "not done" : s + "/" + m }), el("td", { class: "n", text: nd ? "not done" : pct(s, m) })]));
   }
-  const [s, m] = checkedTotals();
-  t.appendChild(el("tr", { class: "total" }, [el("td", { text: ended ? "Total (parts you checked)" : "Total" }), el("td", { class: "n", text: m ? s + "/" + m : "not done" }), el("td", { class: "n", text: m ? pct(s, m) : "not done" })]));
+  // Overall = the average of the part percentages (checked parts only), shown as a % only
+  const done = partsArr().filter(v => v !== null);
+  const ov = submitted ? finalOverall : done.length ? done.reduce((a, b) => a + b, 0) / done.length : null;
+  t.appendChild(el("tr", { class: "total" }, [el("td", { text: "Overall" }), el("td", { class: "n", text: "" }), el("td", { class: "n", text: ov === null ? "not done" : Math.round(100 * ov) + "%" })]));
 }
 function finishUp(how) {
-  submitted = true; ended = how === "ended"; endTime = Date.now(); tick(); clearInterval(tickIv);
+  submitted = true; ended = how === "ended";
+  finishAttempt();
+  finalOverall = sendProgress(partsArr(), true, ended);
+  tick();
   document.querySelectorAll("#partHost input.box").forEach(i => i.readOnly = true);
   document.querySelectorAll("#partHost select").forEach(s => s.disabled = true);
   $("endBtn").hidden = true;
-  $("submitBtn").disabled = true; $("submitBtn").textContent = "Submitted"; $("revBack").hidden = true;
+  $("submitBtn").hidden = true; $("revBack").hidden = true;
+  $("againBtn").hidden = false; $("againBtn").disabled = !allSent();
   $("revEyebrow").textContent = ended ? "Task ended" : "Submitted";
   $("revTitle").textContent = "Well done, " + $("fn").value.trim();
-  $("revSub").textContent = (ended ? "You ended your task early. Parts you didn't check show as not done. " : "") + "Time taken: " + elapsed() + ". You can tap a part number at the top to look back at your feedback.";
-  sendRow(ended ? "ended" : "done");
+  $("revSub").textContent = (ended ? "You ended your task early. Parts you didn't check show as not done. " : "") + "Time taken: " + fmtMs(activeMs()) + ". You can tap a part number at the top to look back at your feedback.";
   showScreen("review");
+  onSendStatus(allSent());
 }
 $("submitBtn").addEventListener("click", () => { if (submitted || !allChecked()) return; finishUp("done"); });
 $("endBtn").addEventListener("click", () => { if (!started || submitted) return; $("endModal").hidden = false; $("endKeep").focus(); });
 $("endKeep").addEventListener("click", () => { $("endModal").hidden = true; $("endBtn").focus(); });
 $("endYes").addEventListener("click", () => { $("endModal").hidden = true; if (!submitted) finishUp("ended"); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("endModal").hidden) $("endKeep").click(); });
-
-/* =====================================================================
-   Live results: Firebase Realtime Database over plain HTTPS
-   (works across the staff and student wireless networks).
-   Results pass through Firebase and are deleted as soon as the
-   teacher's screen receives them.
-   ===================================================================== */
-const TASK_NAME = "Year 10 Exam Notes Hunt and Practice";
-const KEY = "y10ex";
-const DAY = 864e5, KEEP_DAYS = 14, KEEP = KEEP_DAYS * DAY;
-const FB = { key: "AIzaSyB6j84RQmvP6kDgtduqy1A6cVq-6mCDUVI", db: "https://dw-maths-live-default-rtdb.asia-southeast1.firebasedatabase.app" };
-const AUTH_TOKEN_URL = "https://securetoken.googleapis.com/v1/", AUTH_ID_URL = "https://identitytoolkit.googleapis.com/v1/";
-const QS = new URLSearchParams(location.search);
-const IS_STUDENT = QS.has("room");
-const ROOM = /^[A-Z2-9]{6}$/.test((QS.get("room") || "").toUpperCase()) ? QS.get("room").toUpperCase() : "";
-const LINK_CLASS = (QS.get("class") || "").trim().slice(0, 20);
-function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
-const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
-function uid(n) { const a = new Uint32Array(n); try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 4e9); } let s = ""; for (let i = 0; i < n; i++) s += ALPHA[a[i] % ALPHA.length]; return s; }
-function fbUrl(p, tok) { return FB.db + "/" + KEY + "/" + p + ".json" + (tok ? "?auth=" + encodeURIComponent(tok) : ""); }
-async function fbReq(method, p, body, tok) { const o = { method, cache: "no-store" }; if (body !== undefined) o.body = JSON.stringify(body); const r = await fetch(fbUrl(p, tok), o); if (!r.ok) { const e = new Error("fb " + r.status); e.status = r.status; throw e; } return r.json(); }
-function fbMsg(d) { const p = JSON.stringify(d); return p.length < 5900 ? { p, t: Date.now() } : null; }
-const pctNum = sm => Array.isArray(sm) && sm[1] > 0 ? Math.round(100 * sm[0] / sm[1]) : null;
-function overallOf(parts) { let s = 0, m = 0; (parts || []).forEach(x => { if (Array.isArray(x) && x[1] > 0) { s += x[0]; m += x[1]; } }); return m ? Math.round(100 * s / m) : null; }
-
-/* ---------- Student side ---------- */
-let DEV = "", OBK = "", everSent = false, stBusy = false; const sentAt = {};
-function outbox() { const o = lsGet(OBK); return o && typeof o === "object" ? o : {}; }
-function pruneOutbox() { // queued results older than 14 days are removed
-  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (!k || k.indexOf(KEY + "-out-") !== 0) continue;
-    const o = lsGet(k); if (!o || typeof o !== "object") { localStorage.removeItem(k); continue; }
-    let ch = false; for (const r in o) if (!o[r] || !o[r].t || Date.now() - o[r].t > KEEP) { delete o[r]; ch = true; }
-    if (!Object.keys(o).length) localStorage.removeItem(k); else if (ch) lsSet(k, o); } } catch (e) {}
-}
-function buildRow(status) {
-  const parts = []; for (let p = 1; p <= NP; p++) { const [s, m] = partScore(p); parts.push(checked[p] ? [s, m] : null); }
-  const name = $("fn").value.trim().slice(0, 40);
-  return { key: DEV + "|" + name.toLowerCase(), dev: DEV, name, cls: $("cl").value.trim().slice(0, 20), parts, status, ts: Date.now() };
-}
-function sendRow(status) { if (!ROOM) return; const row = buildRow(status); const o = outbox(); o[row.key] = { row, t: Date.now() }; lsSet(OBK, o); everSent = true; delete sentAt[row.key]; updSend(); setTimeout(stTick, 0); }
-function stPost(d) { const m = fbMsg(d); return m ? fbReq("POST", ROOM + "/in", m) : Promise.reject(new Error("too big")); }
-async function flush() { const o = outbox(); for (const k in o) { const due = !sentAt[k] || Date.now() - sentAt[k] > 8000 || sentAt[k] < o[k].t; if (!due) continue; sentAt[k] = Date.now(); try { await stPost({ type: "upd", dev: DEV, row: o[k].row, t: o[k].t }); } catch (e) {} } }
-function updSend() {
-  const n = Object.keys(outbox()).length;
-  const t = !everSent ? "" : n ? "Waiting for your teacher's screen. Keep this page open…" : "Sent to your teacher ✓";
-  const s = $("sendSt"); s.textContent = t; s.classList.toggle("wait", !!n);
-  if (submitted) { const v = $("saveStatus"); v.hidden = false; v.className = "save " + (n ? "wait" : "ok");
-    v.textContent = n ? "Sending your results… Keep this page open until it says Sent." : "Sent. Your teacher has your results."; }
-}
-function onData(d) { if (!d || d.type !== "ack") return; const o = outbox(); if (o[d.key] && o[d.key].t <= d.t) { delete o[d.key]; lsSet(OBK, o); } updSend(); }
-async function stPoll() { let got; try { got = await fbReq("GET", ROOM + "/out/" + DEV); } catch (e) { return; }
-  if (!got || typeof got !== "object") return;
-  for (const k of Object.keys(got)) { let d = null; try { d = JSON.parse(got[k] && got[k].p); } catch (e) {} if (d) onData(d); fbReq("DELETE", ROOM + "/out/" + DEV + "/" + k).catch(() => {}); } }
-async function stTick() { if (!IS_STUDENT || !ROOM || stBusy) return; if (!Object.keys(outbox()).length) return;
-  stBusy = true; try { await flush(); await stPoll(); } finally { stBusy = false; } }
-
-/* ---------- Teacher side ---------- */
-const T_CLS = KEY + "-class", T_AUTH = KEY + "-auth", T_DEL = KEY + "-fbdel";
-let TR = null, tTok = null, tTokExp = 0, tES = null, tTimer = 0, tRetry = 0;
-const COLS = ["name", ...PARTS.map((_, i) => "p" + i), "overall", "status", "time"];
-const SHORT = ["Hunt: Trig", "Practice: Trig", "Hunt: Linear", "Practice: Linear", "Hunt: Algebra", "Practice: Algebra", "Hunt: Bivariate", "Practice: Bivariate", "Hunt: Probability", "Practice: Probability"];
-const tSave = () => { if (TR) lsSet(T_CLS, TR); };
-async function tAuth() {
-  if (tTok && Date.now() < tTokExp - 300000) return tTok; const a = lsGet(T_AUTH);
-  if (a && a.rt) {
-    const r = await fetch(AUTH_TOKEN_URL + "token?key=" + FB.key, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.rt) });
-    if (r.ok) { const j = await r.json(); tTok = j.id_token; tTokExp = Date.now() + (Number(j.expires_in) || 3600) * 1000; if (j.refresh_token && j.refresh_token !== a.rt) { a.rt = j.refresh_token; lsSet(T_AUTH, a); } return tTok; }
-    if (r.status >= 500) throw new Error("auth " + r.status);
+const AGAIN_KEY = TASK_SLUG + ":again";
+$("againBtn").addEventListener("click", () => {
+  if (!submitted || !allSent()) return;
+  try { sessionStorage.setItem(AGAIN_KEY, JSON.stringify({ name: $("fn").value.trim(), cls: $("cl").value.trim() })); } catch (e) {}
+  location.reload(); // a fresh page = a fresh set of questions; the name and class carry over
+});
+function onSendStatus(sent) {
+  if (!started) return;
+  const long = sent ? "Sent to your teacher ✓" : "Waiting for your teacher's screen. Keep this page open…";
+  const s = $("sendSt"); s.querySelector(".st-long").textContent = long; s.querySelector(".st-short").textContent = sent ? "✓ Sent" : "Waiting…";
+  s.classList.toggle("wait", !sent); s.title = long;
+  if (submitted) {
+    const v = $("saveStatus"); v.hidden = false; v.className = "save " + (sent ? "ok" : "wait");
+    v.textContent = sent ? "Sent. Your teacher has your results." : "Sending your results… Keep this page open until it says Sent.";
+    $("againBtn").disabled = !sent;
   }
-  const r = await fetch(AUTH_ID_URL + "accounts:signUp?key=" + FB.key, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returnSecureToken: true }) });
-  if (!r.ok) throw new Error("auth " + r.status); const j = await r.json();
-  lsSet(T_AUTH, { rt: j.refreshToken, uid: j.localId }); tTok = j.idToken; tTokExp = Date.now() + (Number(j.expiresIn) || 3600) * 1000; return tTok;
 }
-function tConn(s) { const c = $("tConn"); c.className = "conn " + s;
-  c.textContent = s === "live" ? "● Live: students can join" : s === "off" ? "Can't reach Firebase, so results can't arrive yet. Trying again… Check this laptop's internet connection." : "Connecting…"; }
-function tStop() { clearTimeout(tTimer); if (tES) { try { tES.close(); } catch (e) {} tES = null; } }
-function tReply(room, dev, x) { const m = fbMsg(x); if (!m) return; tAuth().then(tok => fbReq("POST", room + "/out/" + dev, m, tok)).catch(() => {}); }
-const tSeen = {};
-function cleanRow(r, dev) {
-  if (!r || typeof r !== "object" || typeof r.name !== "string" || !r.name.trim()) return null;
-  const st = ["progress", "done", "ended"].includes(r.status) ? r.status : null; if (!st) return null;
-  const parts = []; for (let i = 0; i < NP; i++) { const x = Array.isArray(r.parts) ? r.parts[i] : null;
-    parts.push(Array.isArray(x) && x.length === 2 && Number.isFinite(+x[0]) && Number.isFinite(+x[1]) && +x[1] > 0 && +x[0] >= 0 && +x[0] <= +x[1] ? [+x[0], +x[1]] : null); }
-  const name = r.name.trim().slice(0, 40);
-  return { key: dev + "|" + name.toLowerCase(), dev, name, cls: String(r.cls || "").slice(0, 20), parts, status: st, ts: Number(r.ts) || Date.now() };
-}
-function tStore(raw, dev, t) {
-  const row = cleanRow(raw, dev); if (!row || !TR) return null;
-  const ex = TR.rows[row.key];
-  if (ex) {
-    if (ex.t > t) return row.key;                                   // older message
-    if (ex.status !== "progress" && row.status === "progress") return row.key; // already finished: submit once
-    row.join = ex.join; row.fin = ex.fin;
-  } else row.join = ++TR.n;
-  if (row.status !== "progress" && !row.fin) row.fin = row.ts;
-  row.t = t; TR.rows[row.key] = row; tSave(); tRender(); return row.key;
-}
-function tHandle(room, key, msg) {
-  if (!msg || !TR || TR.room !== room || tSeen[key]) return; tSeen[key] = 1;
-  let d = null; try { d = JSON.parse(msg.p); } catch (e) {}
-  const dev = d && typeof d.dev === "string" && /^[A-Z2-9]{10}$/.test(d.dev) ? d.dev : null;
-  if (d && dev && d.type === "upd" && d.row) { const k = tStore(d.row, dev, Number(d.t) || Date.now()); if (k) tReply(room, dev, { type: "ack", key: d.row.key, t: d.t }); }
-  tAuth().then(tok => fbReq("DELETE", room + "/in/" + key, undefined, tok)).catch(() => { delete tSeen[key]; });
-}
-function tOnEv(es, room, e) { if (es !== tES) return; let v; try { v = JSON.parse(e.data); } catch (x) { return; } if (!v) return;
-  const parts = String(v.path || "/").split("/").filter(Boolean);
-  if (!parts.length) { if (v.data && typeof v.data === "object") for (const k of Object.keys(v.data)) tHandle(room, k, v.data[k]); }
-  else if (parts.length === 1 && e.type === "put" && v.data && typeof v.data === "object") tHandle(room, parts[0], v.data); }
-async function tListen() {
-  tStop(); if (!TR) return; tConn("wait"); const room = TR.room;
-  try {
-    const tok = await tAuth(); if (!TR || TR.room !== room) return; const a = lsGet(T_AUTH) || {};
-    try { await fbReq("PUT", room + "/owner", a.uid, tok); }
-    catch (e) { if (e.status === 401 || e.status === 403) { tConn("off"); $("tConn").hidden = true; $("tTaken").hidden = false; return; } throw e; }
-    if (!TR || TR.room !== room) return; $("tTaken").hidden = true; $("tConn").hidden = false;
-    const es = new EventSource(fbUrl(room + "/in", tok)); tES = es;
-    es.addEventListener("open", () => { if (es !== tES) return; tRetry = 0; tConn("live"); });
-    es.addEventListener("put", e => tOnEv(es, room, e)); es.addEventListener("patch", e => tOnEv(es, room, e));
-    const again = d => { if (es !== tES) return; tStop(); tConn("off"); tTimer = setTimeout(tListen, d); };
-    es.addEventListener("auth_revoked", () => { tTok = null; again(500); }); es.addEventListener("cancel", () => { tTok = null; again(3000); });
-    es.onerror = () => again(Math.min(30000, 2000 * Math.pow(2, tRetry++)));
-    tTimer = setTimeout(() => { if (es === tES) { tTok = null; tListen(); } }, Math.max(60000, tTokExp - Date.now() - 360000));
-  } catch (e) { if (!TR || TR.room !== room) return; tConn("off"); tTimer = setTimeout(tListen, Math.min(30000, 2000 * Math.pow(2, tRetry++))); }
-}
-// remove a class's data from Firebase (Clear, new link, or 14-day removal); retried later if offline
-function tFbDel(room) { if (!room) return; const L = lsGet(T_DEL) || []; if (L.indexOf(room) < 0) { L.push(room); lsSet(T_DEL, L); } tFbDelRun(); }
-async function tFbDelRun() { const L = lsGet(T_DEL) || []; if (!L.length) return; let tok; try { tok = await tAuth(); } catch (e) { return; }
-  for (const room of L.slice()) { let drop = false; try { await fbReq("DELETE", room, undefined, tok); drop = true; } catch (e) { if (e.status === 401 || e.status === 403) drop = true; }
-    if (drop) { const M = (lsGet(T_DEL) || []).filter(x => x !== room); if (M.length) lsSet(T_DEL, M); else lsDel(T_DEL); } } }
 
-/* ---------- Teacher: results table ---------- */
+/* ---------- Teacher screen ---------- */
+const DAY = 864e5;
+function onConn(state) {
+  const c = $("tConn"), tk = $("tTaken");
+  tk.hidden = state !== "taken"; c.hidden = state === "taken";
+  c.className = "conn " + (state === "live" ? "live" : state === "off" ? "off" : "wait");
+  c.textContent = state === "live" ? "● Live: students can join" : state === "off" ? "Can't reach Firebase (the live results service). Check this laptop is online. Results will arrive once it reconnects." : "Connecting…";
+}
+function onExpired(classes) {
+  const n = $("tExpired"); n.hidden = false;
+  n.textContent = (classes.length === 1 ? "This class was" : "These classes were") + " removed automatically after 14 days: " + classes.join(", ") + ".";
+  if (!TS) tShowStart();
+}
+const COLS = ["name", ...PART_NAMES.map((_, i) => "p" + i), "overall", "status", "attempts", "time"];
 const bandOf = n => n === null ? "" : n >= 76 ? "g" : n >= 50 ? "o" : "r";
+const pctOf = v => typeof v === "number" ? Math.round(100 * v) : null;
+const statusOf = r => r.finished ? (r.endedEarly ? "ended" : "done") : "progress";
 const STATUS_TXT = { progress: "in progress", ended: "Ended early", done: "✓ finished" };
 const STATUS_RANK = { progress: 0, ended: 1, done: 2 };
 const fmtTime = t => t ? new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+const overallOf = r => r.finished ? pctOf(r.overall) : null;
 function cellVal(r, c) {
   if (c === "name") return r.name.toLowerCase();
-  if (c[0] === "p") return pctNum(r.parts[+c.slice(1)]);
-  if (c === "overall") return overallOf(r.parts);
-  if (c === "status") return STATUS_RANK[r.status];
-  if (c === "time") return r.fin || null;
+  if (c[0] === "p") return pctOf(r.parts[+c.slice(1)]);
+  if (c === "overall") return overallOf(r);
+  if (c === "status") return STATUS_RANK[statusOf(r)];
+  if (c === "attempts") return r.attempts || null;
+  if (c === "time") return r.submittedAt || null;
 }
 function sortedRows() {
-  const rows = Object.values(TR.rows).sort((a, b) => a.join - b.join);
-  const S = TR.sort; if (!S || COLS.indexOf(S.col) < 0) return rows;
+  const rows = Object.values(TS.rows).sort((a, b) => a.joined - b.joined);
+  const S = TS.sort; if (!S || COLS.indexOf(S.col) < 0) return rows;
   return rows.sort((a, b) => { const x = cellVal(a, S.col), y = cellVal(b, S.col);
-    if (x === null && y === null) return a.join - b.join; if (x === null) return 1; if (y === null) return -1;
-    const c = typeof x === "string" ? x.localeCompare(y) : x - y; return c ? c * S.dir : a.join - b.join; });
+    if (x === null && y === null) return a.joined - b.joined; if (x === null) return 1; if (y === null) return -1;
+    const c = typeof x === "string" ? x.localeCompare(y) : x - y; return c ? c * S.dir : a.joined - b.joined; });
 }
-function partText(r, i) { const n = pctNum(r.parts[i]); return n !== null ? n + "%" : r.status === "ended" ? "not done" : ""; }
-function overallText(r) { const n = overallOf(r.parts); return n !== null ? n + "%" : r.status === "ended" ? "not done" : ""; }
+function partText(r, i) { const n = pctOf(r.parts[i]); return n !== null ? n + "%" : statusOf(r) === "ended" ? "not done" : ""; }
+function overallText(r) { const n = overallOf(r); return n !== null ? n + "%" : statusOf(r) === "ended" ? "not done" : ""; }
+function onTable() { if (TS && !$("tLive").hidden) tRender(); }
 function tRender() {
-  if (!TR) return;
+  if (!TS) return;
   const tb = $("tTable"); tb.replaceChildren();
   const head = el("tr");
-  const labels = ["Name", ...SHORT.map((s, i) => (i + 1) + ". " + s), "Overall", "Status", "Time submitted"];
+  const labels = ["Name", ...PART_NAMES.map((s, i) => (i + 1) + ". " + s), "Overall", "Status", "Attempts", "Submitted"];
   COLS.forEach((c, i) => {
-    const on = TR.sort && TR.sort.col === c;
-    const th = el("th", { scope: "col", "aria-sort": on ? (TR.sort.dir > 0 ? "ascending" : "descending") : "none" });
+    const on = TS.sort && TS.sort.col === c;
+    const th = el("th", { scope: "col", "aria-sort": on ? (TS.sort.dir > 0 ? "ascending" : "descending") : "none" });
     const b = el("button", { type: "button", class: "sortbtn" + (on ? " on" : ""), title: i >= 1 && i <= NP ? PARTS[i - 1].name : labels[i] });
-    b.appendChild(el("span", { text: labels[i] })); b.appendChild(el("span", { class: "sarrow", "aria-hidden": "true", text: on ? (TR.sort.dir > 0 ? "▲" : "▼") : "↕" }));
-    b.addEventListener("click", () => { TR.sort = TR.sort && TR.sort.col === c ? { col: c, dir: -TR.sort.dir } : { col: c, dir: 1 }; tSave(); tRender(); });
+    b.appendChild(el("span", { text: labels[i] })); b.appendChild(el("span", { class: "sarrow", "aria-hidden": "true", text: on ? (TS.sort.dir > 0 ? "▲" : "▼") : "↕" }));
+    b.addEventListener("click", () => { TS.sort = TS.sort && TS.sort.col === c ? { col: c, dir: -TS.sort.dir } : { col: c, dir: 1 }; saveTS(); tRender(); });
     th.appendChild(b); head.appendChild(th);
   });
   const thead = el("thead"); thead.appendChild(head); tb.appendChild(thead);
-  const body = el("tbody");
-  const rows = sortedRows();
+  const body = el("tbody"), rows = sortedRows();
   rows.forEach(r => {
-    const tr = el("tr");
+    const tr = el("tr"), st = statusOf(r);
     tr.appendChild(el("td", { text: r.name }));
-    PARTS.forEach((_, i) => { const n = pctNum(r.parts[i]); tr.appendChild(el("td", { class: n !== null ? "pc " + bandOf(n) : r.status === "ended" ? "nd" : "", text: partText(r, i) })); });
-    const ov = overallOf(r.parts);
-    tr.appendChild(el("td", { class: ov !== null ? "pc " + bandOf(ov) : r.status === "ended" ? "nd" : "", text: overallText(r) }));
-    tr.appendChild(el("td", { class: "st" + (r.status === "done" ? " fin" : r.status === "ended" ? " end" : ""), text: STATUS_TXT[r.status] }));
-    tr.appendChild(el("td", { text: fmtTime(r.fin) }));
+    PART_NAMES.forEach((_, i) => { const n = pctOf(r.parts[i]); tr.appendChild(el("td", { class: n !== null ? "pc " + bandOf(n) : st === "ended" ? "nd" : "", text: partText(r, i) })); });
+    const ov = overallOf(r);
+    tr.appendChild(el("td", { class: ov !== null ? "pc " + bandOf(ov) : st === "ended" ? "nd" : "", text: overallText(r) }));
+    tr.appendChild(el("td", { class: "st" + (st === "done" ? " fin" : st === "ended" ? " end" : ""), text: STATUS_TXT[st] }));
+    tr.appendChild(el("td", { text: String(r.attempts || 1) }));
+    tr.appendChild(el("td", { text: fmtTime(r.submittedAt) }));
     body.appendChild(tr);
   });
   tb.appendChild(body);
   $("tEmpty").hidden = rows.length > 0;
-  const fin = rows.filter(r => r.status !== "progress").length;
-  $("tCount").textContent = rows.length + " joined · " + fin + " finished";
+  $("tCount").textContent = rows.length + " student" + (rows.length === 1 ? "" : "s") + " · " + rows.filter(r => r.finished).length + " finished";
 }
-
-/* ---------- Teacher: screens, buttons and 14-day removal ---------- */
-function tShowStart(expiredNote) {
-  tStop(); TR = null;
-  $("tStart").hidden = false; $("tLive").hidden = true; $("tExpired").hidden = !expiredNote;
+function tShowStart() {
+  $("tStart").hidden = false; $("tLive").hidden = true;
   $("tCls").value = ""; $("tStartBtn").disabled = true; resetClear();
+  const list = $("tSaved"); list.replaceChildren();
+  const cls = savedClasses();
+  $("tSavedPanel").hidden = !cls.length;
+  cls.forEach(c => {
+    const rows = Object.values(c.rows || {}), fin = rows.filter(r => r.finished).length;
+    const left = Math.max(1, Math.ceil((c.created + 14 * DAY - Date.now()) / DAY));
+    const b = el("button", { type: "button", class: "saved-btn" });
+    b.appendChild(el("b", { text: c.cls }));
+    b.appendChild(el("span", { class: "meta", text: rows.length + " student" + (rows.length === 1 ? "" : "s") + " · " + fin + " finished · started " + new Date(c.created).toLocaleDateString("en-AU") + " · " + left + " day" + (left === 1 ? "" : "s") + " left" }));
+    b.addEventListener("click", () => { if (openClass(c.room)) tShowLive(); });
+    list.appendChild(b);
+  });
 }
 function tShowLive() {
   $("tStart").hidden = true; $("tLive").hidden = false; $("tExpired").hidden = true;
-  $("tShareH").textContent = "Share this link with " + TR.cls;
-  $("tClsName").textContent = TR.cls;
-  $("tLink").value = location.origin + location.pathname + "?room=" + TR.room + "&class=" + encodeURIComponent(TR.cls);
-  $("tTaken").hidden = true; $("tConn").hidden = false;
-  tRender(); tListen();
+  $("tShareH").textContent = "Share this link with " + TS.cls;
+  $("tClsName").textContent = TS.cls;
+  $("tLink").value = studentLink();
+  resetClear(); tRender(); window.scrollTo(0, 0);
 }
-function tExpired() { return TR && Date.now() - (Number(TR.start) || 0) > KEEP; }
-function tRemoveClass(note) { if (TR) tFbDel(TR.room); lsDel(T_CLS); tShowStart(note); }
-function tCheckExpiry() { if (tExpired()) tRemoveClass(true); }
 function resetClear() { const box = $("tClearBox"); box.replaceChildren(); const b = el("button", { class: "btn", id: "tClear", type: "button", text: "Clear" }); b.addEventListener("click", askClear); box.appendChild(b); }
 function askClear() {
   const box = $("tClearBox"); box.replaceChildren();
   const yes = el("button", { class: "btn primary", type: "button", text: "Yes, clear" }), no = el("button", { class: "btn", type: "button", text: "Cancel" });
-  yes.addEventListener("click", () => tRemoveClass(false)); no.addEventListener("click", resetClear);
-  box.appendChild(el("div", { class: "confirm" }, [el("span", { text: "Clear all results for " + (TR ? TR.cls : "this class") + "? Download them first if you need them." }), yes, no]));
+  yes.addEventListener("click", () => { clearClass(); tShowStart(); }); no.addEventListener("click", resetClear);
+  box.appendChild(el("div", { class: "confirm" }, [el("span", { text: "Clear all results for " + (TS ? TS.cls : "this class") + "? Download them first if you need them." }), yes, no]));
   no.focus();
 }
-function csvCell(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function csvCell(v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function tDownload() {
-  if (!TR) return;
-  const lines = [["Name", "Class", ...PARTS.map((P, i) => (i + 1) + ". " + P.name), "Overall", "Status", "Time submitted"].map(csvCell).join(",")];
-  sortedRows().forEach(r => lines.push([r.name, r.cls || TR.cls, ...PARTS.map((_, i) => partText(r, i)), overallText(r), STATUS_TXT[r.status], fmtTime(r.fin)].map(csvCell).join(",")));
+  if (!TS) return;
+  const lines = [["Name", "Class", ...PARTS.map((P, i) => (i + 1) + ". " + P.name), "Overall", "Status", "Attempts", "Submitted"].map(csvCell).join(",")];
+  sortedRows().forEach(r => lines.push([r.name, TS.cls, ...PART_NAMES.map((_, i) => partText(r, i)), overallText(r), STATUS_TXT[statusOf(r)], r.attempts || 1, fmtTime(r.submittedAt)].map(csvCell).join(",")));
   const d = new Date(), dd = String(d.getDate()).padStart(2, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + d.getFullYear();
-  const name = (TASK_NAME + " - " + TR.cls + " - " + dd).replace(/[\\/:*?"<>|]/g, "-") + ".csv";
-  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const name = (TASK_NAME + " - " + TS.cls + " - " + dd).replace(/[\\/:*?"<>|]/g, "-") + ".csv";
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = el("a", { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+// Classes started with the first live version (one saved class, results by device) move into the saved-classes list.
+function migrateOldVersion() {
+  try {
+    const A = localStorage.getItem("y10ex-auth"); if (A && !localStorage.getItem(TASK_SLUG + ":fb-auth")) localStorage.setItem(TASK_SLUG + ":fb-auth", A);
+    const D = JSON.parse(localStorage.getItem("y10ex-fbdel") || "null");
+    if (Array.isArray(D) && D.length) { const L = JSON.parse(localStorage.getItem(TASK_SLUG + ":fb-delete") || "[]"); D.forEach(r => { if (!L.includes(r)) L.push(r); }); localStorage.setItem(TASK_SLUG + ":fb-delete", JSON.stringify(L)); }
+    const O = JSON.parse(localStorage.getItem("y10ex-class") || "null");
+    if (O && O.room && O.cls && O.rows && !localStorage.getItem(TASK_SLUG + ":room:" + O.room)) {
+      const rows = {};
+      Object.values(O.rows).sort((a, b) => (a.t || 0) - (b.t || 0)).forEach(r => {
+        const k = String(r.name || "").trim().replace(/\s+/g, " ").toLowerCase(); if (!k) return;
+        const parts = PART_NAMES.map((_, i) => { const x = r.parts && r.parts[i]; return Array.isArray(x) && x[1] > 0 ? x[0] / x[1] : null; });
+        const done = parts.filter(v => v !== null), fin = r.status === "done" || r.status === "ended";
+        const id = "old-" + String(r.key || k).slice(0, 30), prev = rows[k];
+        rows[k] = { name: r.name, joined: prev ? prev.joined : (O.start || 0) + (r.join || 0), attempts: (prev ? prev.attempts : 0) + 1, seen: (prev ? prev.seen : []).concat(id), attempt: id, attemptStart: 0,
+          parts, overall: fin && done.length ? done.reduce((a, b) => a + b, 0) / done.length : null, finished: fin, endedEarly: r.status === "ended", submittedAt: fin ? (r.fin || null) : null, seq: 0 };
+      });
+      localStorage.setItem(TASK_SLUG + ":room:" + O.room, JSON.stringify({ room: O.room, cls: O.cls, created: O.start || Date.now(), rows, sort: O.sort || null }));
+      localStorage.setItem(TASK_SLUG + ":current-room", JSON.stringify(O.room));
+    }
+    ["y10ex-class", "y10ex-auth", "y10ex-fbdel", "y10ex-dev"].forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k => k.startsWith("y10ex-out-")).forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
 }
 function tInit() {
   $("tApp").hidden = false; document.title = "Teacher · Year 10 Exam (S2) Notes Hunt and Practice Questions";
   $("tCls").addEventListener("input", () => $("tStartBtn").disabled = !$("tCls").value.trim());
   $("tForm").addEventListener("submit", e => { e.preventDefault(); $("tStartBtn").click(); });
-  $("tStartBtn").addEventListener("click", () => { const c = $("tCls").value.trim().slice(0, 20); if (!c) return;
-    TR = { room: uid(6), cls: c, start: Date.now(), rows: {}, n: 0, sort: null }; tSave(); tShowLive(); });
+  $("tStartBtn").addEventListener("click", () => { const c = $("tCls").value.trim(); if (!c) return; startClass(c); tShowLive(); });
   $("tCopy").addEventListener("click", () => { const v = $("tLink").value, b = $("tCopy");
     const ok = () => { b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 2000); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok, () => { $("tLink").select(); try { document.execCommand("copy"); ok(); } catch (e) {} });
-    else { $("tLink").select(); try { document.execCommand("copy"); ok(); } catch (e) {} } });
-  $("tNewLink").addEventListener("click", () => { if (!TR) return; tFbDel(TR.room); TR.room = uid(6); tSave(); tShowLive(); }); // keeps the original start time
+    const old = () => { $("tLink").select(); try { document.execCommand("copy"); ok(); } catch (e) {} };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok, old); else old(); });
+  $("tNewLink").addEventListener("click", () => { newLink(); tShowLive(); });
+  $("tAll").addEventListener("click", () => { closeClass(); tShowStart(); });
   $("tDl").addEventListener("click", tDownload);
-  $("tPrint").addEventListener("click", () => { if (!TR) return; $("tPrintHead").textContent = "Year 10 Exam (S2) Notes Hunt and Practice Questions · " + TR.cls + " · " + new Date().toLocaleDateString("en-AU"); window.print(); });
-  resetClear();
-  const saved = lsGet(T_CLS);
-  TR = saved && saved.room && saved.cls && saved.rows ? saved : null;
-  if (TR && tExpired()) tRemoveClass(true);
-  else if (TR) tShowLive(); else tShowStart(false);
-  setInterval(tCheckExpiry, 60000);
-  setInterval(tFbDelRun, 60000); tFbDelRun();
+  $("tPrint").addEventListener("click", () => { if (!TS) return; $("tPrintHead").textContent = "Year 10 Exam (S2) Notes Hunt and Practice Questions · " + TS.cls + " · " + new Date().toLocaleDateString("en-AU"); window.print(); });
+  migrateOldVersion();
+  teacherInit();
+  if (TS) tShowLive(); else tShowStart();
 }
 
 /* ---------- Student page setup ---------- */
 function sInit() {
   $("app").hidden = false;
-  pruneOutbox();
-  DEV = (() => { let d = lsGet(KEY + "-dev"); if (typeof d !== "string" || !/^[A-Z2-9]{10}$/.test(d)) { d = uid(10); lsSet(KEY + "-dev", d); } return d; })();
-  if (!ROOM) { $("badLink").hidden = false; return; }
-  OBK = KEY + "-out-" + ROOM;
+  try { Object.keys(localStorage).filter(k => k.startsWith("y10ex-out-") || k === "y10ex-dev").forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (!/^[A-Z2-9]{6}$/.test(ROOM)) { $("badLink").hidden = false; return; }
   if (LINK_CLASS) { $("cl").value = LINK_CLASS; $("clField").hidden = true; $("clShowBox").hidden = false; $("clShow").textContent = "Class: " + LINK_CLASS; }
-  if (Object.keys(outbox()).length) everSent = true; // results queued from an earlier visit are resent
-  setInterval(stTick, 2000); stTick();
+  // number keypad on phones only for plain-number answers, and never in a question that has a negative answer (so the keyboard doesn't give the sign away)
+  document.querySelectorAll("#partHost .q").forEach(q => { const ins = [...q.querySelectorAll("input.box")]; if (ins.some(i => i.dataset.kind === "neg")) return; ins.forEach(i => { if (i.dataset.kind === "num") i.setAttribute("inputmode", "decimal"); }); });
+  studentInit();
+  let again = null; try { again = JSON.parse(sessionStorage.getItem(AGAIN_KEY) || "null"); sessionStorage.removeItem(AGAIN_KEY); } catch (e) {}
+  if (again && again.name) { $("fn").value = again.name; if (!LINK_CLASS && again.cls) $("cl").value = again.cls; $("startBtn").disabled = !nameOK(); if (nameOK()) $("startBtn").click(); }
 }
-if (IS_STUDENT) sInit(); else tInit();
+if (MODE === "student") sInit(); else tInit();
 </script>
 </body>
 </html>
